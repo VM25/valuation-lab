@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from valuedelta.data.facts import FactStore, annual, latest_balances, trailing
+from valuedelta.data.facts import FactStore, annual, latest_balances, run_rate, trailing
 from valuedelta.data.market import Market, MarketInputs
 from valuedelta.financials.operating import OperatingPlan
 from valuedelta.financing.schedule import CreditPolicy
@@ -296,7 +296,10 @@ def _company(
     if debt > 0 and not np.isfinite(cost):
         raise InvalidInputError(f"{record.name}: interest is needed but not filed")
     table_five = record.maturities or tuple(balance.get(f"maturity_{i}", 0.0) for i in range(1, 6))
-    dividends = float(np.nan_to_num(history["dividends"].iloc[-1]))
+    # The last fiscal year can include a one-off payment that will not recur.
+    paid_out = run_rate(frame, record.cik, "dividends", reference)
+    last_paid = float(np.nan_to_num(history["dividends"].iloc[-1]))
+    dividends = last_paid if paid_out is None else paid_out / 1e6
     company = Company(
         name=record.name,
         plan=OperatingPlan(

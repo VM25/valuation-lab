@@ -185,3 +185,19 @@ def trailing(frame: pd.DataFrame, cik: int, concept: str, end: date) -> float | 
         if part and prior and year:
             return year[0] + part[0] - prior[0]
     return None
+
+
+def run_rate(frame: pd.DataFrame, cik: int, concept: str, end: date) -> float | None:
+    """Yearly pace of the longest filed period ending at ``end``."""
+    own = frame[
+        (frame["cik"] == f"{cik:010d}")
+        & (frame["concept"] == concept)
+        & (frame["end"] - pd.Timestamp(end)).abs().le(pd.Timedelta(days=10))
+        & frame["days"].between(75, 380)
+    ]
+    if own.empty:
+        return None
+    order = ["days", "rank", "filed"]
+    row = own.sort_values(order, ascending=[False, True, False]).iloc[0]
+    days = int(row["days"])
+    return float(row["val"]) * (1.0 if days >= 350 else 365 / days)

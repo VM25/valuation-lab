@@ -21,7 +21,7 @@ from valuedelta.data.case import (
     filed_debt,
     stepped_maturities,
 )
-from valuedelta.data.facts import FactStore, latest_balances, trailing
+from valuedelta.data.facts import FactStore, latest_balances, run_rate, trailing
 from valuedelta.data.market import Market
 from valuedelta.transactions.accounting import PurchaseAllocation
 from valuedelta.transactions.synergy import SynergyPlan
@@ -334,3 +334,18 @@ def test_interest_rate_uses_the_twelve_months_to_the_reference_date(tmp_path: Pa
     case = build(CaseRecord.model_validate(fields), path, market, sector_growth=0.04)
     # 15 for 2020 plus 9 less 4, over debt of 300.
     assert case.target.company.debt_rate == pytest.approx(20 / 300)
+
+
+def test_dividends_run_at_the_pace_paid_since_the_last_year_end(tmp_path: Path) -> None:
+    rows = [
+        fact("PaymentsOfDividends", 335e6, "2021-01-01", "2021-12-31", "2022-03-01"),
+        fact("PaymentsOfDividends", 22e6, "2022-01-01", "2022-03-31", "2022-05-01"),
+        fact("PaymentsOfDividends", 68e6, "2022-01-01", "2022-09-30", "2022-11-01"),
+    ]
+    path = tmp_path / "dividends.parquet"
+    pd.DataFrame(rows).to_parquet(path)
+    frame = FactStore(path, date(2022, 12, 1)).load([1])
+    paid = run_rate(frame, 1, "dividends", date(2022, 9, 30))
+    assert paid == pytest.approx(68e6 * 365 / 273)
+    assert run_rate(frame, 1, "dividends", date(2021, 12, 31)) == pytest.approx(335e6)
+    assert run_rate(frame, 1, "interest", date(2022, 9, 30)) is None
