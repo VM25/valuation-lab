@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import tomllib
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from itertools import pairwise
 from pathlib import Path
@@ -21,6 +21,7 @@ from valuedelta.transactions.accounting import PurchaseAllocation
 from valuedelta.transactions.deal import Company, Deal, Terms
 from valuedelta.transactions.synergy import SynergyPlan
 from valuedelta.types import FADE, HORIZON, InvalidInputError
+from valuedelta.valuation.market_view import at_market_margin
 
 LONG_RUN_GROWTH = 0.025
 TAX_RANGE = (0.20, 0.35)
@@ -202,6 +203,8 @@ class CompanyInputs:
     filed: dict[str, float]
     """Balances and ratios the inputs were built from, USD millions."""
     disclosed_cash_flow: tuple[float, ...] | None
+    unproven: bool = False
+    """No forecast and an operating loss before impairments in the last three years."""
 
 
 @dataclass(frozen=True)
@@ -323,7 +326,9 @@ def _company(
         shares=need("shares_outstanding"),
     )
     disclosed = record.forecast.free_cash_flow if record.forecast else None
-    return CompanyInputs(company, balance | {"trailing_revenue": twelve}, disclosed)
+    before_impairment = recent["operating_income"] + recent["impairment"].fillna(0)
+    unproven = record.forecast is None and bool((before_impairment < 0).any())
+    return CompanyInputs(company, balance | {"trailing_revenue": twelve}, disclosed, unproven)
 
 
 _HISTORY = (
@@ -366,8 +371,20 @@ def build(record: CaseRecord, facts: Path, market: Market, sector_growth: float)
         _company(c, frame, record.reference_date, m.required_return, sector_growth, long_run)
         for c, m in ((record.acquirer, own), (record.target, other))
     )
-    plan = a.company.plan
-    cap = interest_cap(record.cutoff, plan.margin[0], plan.margin[0] - plan.depreciation[0])
+    if t.unproven:
+        raise InvalidInputError(f"{record.target.name}: a target needs a forecast or profits")
+
+    def credit(company: Company) -> CreditPolicy:
+        margin, worn = company.plan.margin[0], company.plan.depreciation[0]
+        return CreditPolicy(
+            base_rate=own.risk_free,
+            table=own.table,
+            flat_spread=own.baa_spread,
+            interest_cap=interest_cap(record.cutoff, margin, margin - worn) if margin > 0 else 0.0,
+        )
+
+    if a.unproven:
+        a = replace(a, company=at_market_margin(a.company, credit(a.company), quote))
     price, weights = record.consideration.price, record.consideration.weights
     issued = weights[2] * price / quote / a.company.shares
     borrowed = a.company.debt + t.company.debt - record.redemption + weights[1] * price
@@ -392,11 +409,6 @@ def build(record: CaseRecord, facts: Path, market: Market, sector_growth: float)
             closing_leverage_cap=max(LEVERAGE_CAP, borrowed / profit),
             issuance_cap=max(ISSUANCE_CAP, issued),
         ),
-        credit=CreditPolicy(
-            base_rate=own.risk_free,
-            table=own.table,
-            flat_spread=own.baa_spread,
-            interest_cap=cap,
-        ),
+        credit=credit(a.company),
     )
     return Case(record, deal, a, t, own)

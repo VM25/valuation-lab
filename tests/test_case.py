@@ -24,6 +24,7 @@ from valuedelta.data.case import (
 from valuedelta.data.facts import FactStore, latest_balances, run_rate, trailing
 from valuedelta.data.market import Market
 from valuedelta.transactions.accounting import PurchaseAllocation
+from valuedelta.transactions.deal import Evaluator, Scenarios
 from valuedelta.transactions.synergy import SynergyPlan
 from valuedelta.types import HORIZON, InvalidInputError
 
@@ -349,3 +350,18 @@ def test_dividends_run_at_the_pace_paid_since_the_last_year_end(tmp_path: Path) 
     assert paid == pytest.approx(68e6 * 365 / 273)
     assert run_rate(frame, 1, "dividends", date(2021, 12, 31)) == pytest.approx(335e6)
     assert run_rate(frame, 1, "interest", date(2022, 9, 30)) is None
+
+
+def test_acquirer_with_recent_losses_is_planned_from_its_quote(tmp_path: Path) -> None:
+    record = small_case(tmp_path).record
+    rows = company_facts(1, 5.0) + company_facts(2, 1.0)
+    for row in rows:
+        loss = row["cik"] == f"{1:010d}" and row["tag"] == "OperatingIncomeLoss"
+        if loss and row["end_date"] == "2020-12-31":
+            row["val"] = -100e6
+    path = tmp_path / "loss.parquet"
+    pd.DataFrame(rows).to_parquet(path)
+    case = build(record, path, small_market(), sector_growth=0.04)
+    assert case.acquirer.unproven and not case.target.unproven
+    value = Evaluator(case.deal, Scenarios.planned()).a.residual[0]
+    assert value / case.deal.acquirer.shares == pytest.approx(record.consideration.quote)
