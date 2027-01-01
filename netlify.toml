@@ -5,3 +5,9 @@
 
 [build.environment]
   NODE_VERSION = "24"
+
+[context.deploy-preview]
+  command = "false"
+
+[context.branch-deploy]
+  command = "false"
