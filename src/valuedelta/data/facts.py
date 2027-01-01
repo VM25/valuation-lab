@@ -32,6 +32,11 @@ CONCEPTS: dict[str, tuple[str, ...]] = {
     ),
     "depreciation": ("Depreciation", "DepreciationNonproduction"),
     "amortization": ("AmortizationOfIntangibleAssets",),
+    "impairment": (
+        "GoodwillAndIntangibleAssetImpairment",
+        "GoodwillImpairmentLoss",
+        "AssetImpairmentCharges",
+    ),
     "stock_compensation": ("ShareBasedCompensation", "AllocatedShareBasedCompensationExpense"),
     "capex": (
         "PaymentsToAcquirePropertyPlantAndEquipment",
@@ -138,7 +143,7 @@ def annual(frame: pd.DataFrame) -> pd.DataFrame:
     wide = flows.pivot(index=["cik", "end"], columns="concept", values="val")
     stocks = _latest_version(frame[frame["start"].isna()])
     points = stocks.pivot(index=["cik", "end"], columns="concept", values="val")
-    joined = wide.join(points, how="left", rsuffix="_point")
+    joined = wide.join(points, how="left", suffixes=("", "_point"))
     return joined.dropna(subset=["revenue"]).sort_index()
 
 
@@ -149,4 +154,6 @@ def latest_balances(frame: pd.DataFrame, cik: int) -> pd.DataFrame:
     recent = own[own["end"] >= last - timedelta(days=400)]
     ordered = recent.sort_values(["end", "rank", "filed"], ascending=[False, True, False])
     first = ordered.drop_duplicates("concept").set_index("concept")
-    return first[["val", "unit", "tag", "end_date", "accn", "form", "filed_date"]]
+    columns = ["val", "unit", "tag", "end_date", "accn", "form", "filed_date"]
+    table: pd.DataFrame = first[columns]
+    return table

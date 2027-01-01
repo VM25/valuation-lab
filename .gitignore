@@ -9,9 +9,7 @@
 *.key
 
 # data
-/data/raw/
-/data/cache/
-/data/scratch/
+/data/
 /results/
 
 # python
