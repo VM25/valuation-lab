@@ -117,3 +117,13 @@ def test_planned_break_even_leaves_holders_unchanged_for_a_mixed_purchase() -> N
 
 def test_break_even_beyond_the_searched_prices_is_unbounded() -> None:
     assert break_even(make_deal(), (0.05, 0.35, 0.60), domain=(0.05, 0.10)) == np.inf
+
+
+def test_remembered_candidates_still_answer_to_their_own_policy() -> None:
+    s, mix = search(), (0.0, 0.5, 0.5)
+    first = {k: s.assess(1500.0, mix, p) for k, p in POLICIES.items()}
+    fresh = {k: search().assess(1500.0, mix, p) for k, p in POLICIES.items()}
+    assert first == fresh
+    other = POLICIES["reference"].model_copy(update={"coverage_limit": 30.0})
+    assert s.assess(1500.0, mix, other) == search().assess(1500.0, mix, other)
+    assert s.assess(1500.0, mix, other) != first["reference"]

@@ -105,41 +105,73 @@ class Assessment:
         return min(self.checks, key=lambda c: c.slack).name
 
 
+@dataclass(frozen=True)
+class Measures:
+    """Estimates that do not depend on how much risk a policy accepts."""
+
+    mean: float
+    interval: tuple[float, float]
+    loss_count: int
+    shortfall_count: int
+    leverage_count: int
+    coverage_count: int
+    tail_loss: float
+    tail_interval: tuple[float, float]
+    loss_threshold: float
+    reference: float
+    paths: int
+
+
+def measure(outcome: Outcome, reference: float, policy: RiskPolicy) -> Measures:
+    """Only the debt tests of the policy are used: their limits and first year."""
+    change = outcome.change
+    loss = -change / reference
+    s = outcome.schedule
+    late = s.leverage[:, policy.leverage_from - 1 :]
+    return Measures(
+        mean=float(change.mean()),
+        interval=mean_interval(change),
+        loss_count=int(np.count_nonzero(change < 0)),
+        shortfall_count=int(np.count_nonzero(s.any_shortfall)),
+        leverage_count=int(np.count_nonzero((late > policy.leverage_limit).any(axis=1))),
+        coverage_count=int(np.count_nonzero((s.coverage < policy.coverage_limit).any(axis=1))),
+        tail_loss=expected_shortfall(loss),
+        tail_interval=shortfall_interval(loss),
+        loss_threshold=value_at_risk(loss),
+        reference=reference,
+        paths=change.size,
+    )
+
+
+def judge(m: Measures, closing: dict[str, float], policy: RiskPolicy) -> Assessment:
+    low, high = m.interval
+    events = {
+        "probability of loss": (m.loss_count, policy.loss_probability),
+        "liquidity": (m.shortfall_count, policy.shortfall_probability),
+        "leverage": (m.leverage_count, policy.leverage_probability),
+        "coverage": (m.coverage_count, policy.coverage_probability),
+    }
+    checks = [
+        # Expressed as an average loss so that every check shares one direction.
+        Check("average value", -low / m.reference, -high / m.reference, -low / m.reference, 0.0),
+        Check("downside loss", m.tail_loss, *m.tail_interval, policy.tail_loss),
+    ]
+    for name, (count, limit) in events.items():
+        checks.append(Check(name, count / m.paths, *wilson(count, m.paths), limit))
+    return Assessment(
+        mean=m.mean,
+        mean_low=low,
+        mean_high=high,
+        probability_of_loss=m.loss_count / m.paths,
+        tail_loss=m.tail_loss,
+        loss_threshold=m.loss_threshold,
+        checks=tuple(checks),
+        closing=closing,
+        paths=m.paths,
+    )
+
+
 def assess(
     outcome: Outcome, closing: dict[str, float], reference: float, policy: RiskPolicy
 ) -> Assessment:
-    change = outcome.change
-    n = change.size
-    loss = -change / reference
-    low, high = mean_interval(change)
-    s = outcome.schedule
-    late = s.leverage[:, policy.leverage_from - 1 :]
-    events = {
-        "probability of loss": (change < 0, policy.loss_probability),
-        "liquidity": (s.any_shortfall, policy.shortfall_probability),
-        "leverage": ((late > policy.leverage_limit).any(axis=1), policy.leverage_probability),
-        "coverage": (
-            (s.coverage < policy.coverage_limit).any(axis=1),
-            policy.coverage_probability,
-        ),
-    }
-    tail = expected_shortfall(loss)
-    checks = [
-        # Expressed as an average loss so that every check shares one direction.
-        Check("average value", -low / reference, -high / reference, -low / reference, 0.0),
-        Check("downside loss", tail, *shortfall_interval(loss), policy.tail_loss),
-    ]
-    for name, (flag, limit) in events.items():
-        count = int(np.count_nonzero(flag))
-        checks.append(Check(name, count / n, *wilson(count, n), limit))
-    return Assessment(
-        mean=float(change.mean()),
-        mean_low=low,
-        mean_high=high,
-        probability_of_loss=float((change < 0).mean()),
-        tail_loss=tail,
-        loss_threshold=value_at_risk(loss),
-        checks=tuple(checks),
-        closing=closing,
-        paths=n,
-    )
+    return judge(measure(outcome, reference, policy), closing, policy)

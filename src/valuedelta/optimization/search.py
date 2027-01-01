@@ -12,7 +12,7 @@ import numpy as np
 from scipy.optimize import brentq
 
 from valuedelta.financials.operating import Shocks
-from valuedelta.risk.policy import Assessment, RiskPolicy, assess
+from valuedelta.risk.policy import Assessment, Measures, RiskPolicy, judge, measure
 from valuedelta.transactions.deal import Deal, Evaluator, Scenarios
 from valuedelta.transactions.synergy import SynergyPaths
 from valuedelta.types import Floats, Status
@@ -92,11 +92,21 @@ class Search:
         self.reference = reference
         self.full = Evaluator(deal, scenarios)
         self.quick = Evaluator(deal, head(scenarios, screening))
+        self._known: dict[tuple[object, ...], tuple[Measures, dict[str, float]]] = {}
 
     def assess(self, price: float, mix: Mix, policy: RiskPolicy, quick: bool = False) -> Assessment:
-        evaluator = self.quick if quick else self.full
-        out = evaluator.evaluate(price, mix)
-        return assess(out, evaluator.limits(out.funding), self.reference, policy)
+        """Each candidate is simulated once and then held against any number of policies."""
+        tests = (policy.leverage_limit, policy.leverage_from, policy.coverage_limit)
+        key = (price, mix, quick, tests)
+        if key not in self._known:
+            evaluator = self.quick if quick else self.full
+            out = evaluator.evaluate(price, mix)
+            self._known[key] = (
+                measure(out, self.reference, policy),
+                evaluator.limits(out.funding),
+            )
+        measures, closing = self._known[key]
+        return judge(measures, closing, policy)
 
     def fundable(self, price: float, mixes: list[Mix]) -> list[Mix]:
         e = self.full
