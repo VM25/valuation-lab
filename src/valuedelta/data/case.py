@@ -174,6 +174,21 @@ def _dated(series: pd.Series[float]) -> dict[date, float]:
     return dict(zip(days, series.to_numpy(float).tolist(), strict=True))
 
 
+def filed_debt(balances: pd.DataFrame) -> float:
+    """Long-term plus current debt, leaving out a current part that is older or repaid."""
+    if "long_debt" not in balances.index:
+        names = ["total_debt", "current_debt"]
+        found = [float(balances["val"][n]) for n in names if n in balances.index]
+        return found[0] / 1e6 if found else 0.0
+    day = str(balances["end_date"]["long_debt"])
+    total = float(balances["val"]["long_debt"])
+    for name in ("current_debt", "short_borrowings"):
+        if name in balances.index and str(balances["end_date"][name]) >= day:
+            total += float(balances["val"][name])
+            break
+    return total / 1e6
+
+
 @dataclass(frozen=True)
 class CompanyInputs:
     company: Company
@@ -214,8 +229,8 @@ def _company(
     own = history["depreciation"].fillna(noncash - history["amortization"].fillna(0))
     recent = history.tail(3)
     sales = recent["revenue"]
-    table = latest_balances(frame, record.cik)["val"] / 1e6
-    balance = {str(k): float(v) for k, v in table.items()} | record.values
+    filed = latest_balances(frame, record.cik)
+    balance = {str(k): float(v) / 1e6 for k, v in filed["val"].items()} | record.values
 
     def need(name: str) -> float:
         if name not in balance:
@@ -268,9 +283,7 @@ def _company(
         else 0.25
     )
     rate = float(np.clip(record.values.get("tax_rate", rate), *TAX_RANGE))
-    debt = balance.get("debt")
-    if debt is None:
-        debt = balance.get("long_debt", 0.0) + balance.get("current_debt", 0.0)
+    debt = balance.get("debt", filed_debt(filed))
     cash = need("cash") + balance.get("short_investments", 0.0)
     paid = float(history["interest"].iloc[-1]) if "interest" in history else float("nan")
     cost = record.values.get("debt_rate", paid / debt if debt > 0 else 0.0)

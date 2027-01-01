@@ -17,9 +17,10 @@ from valuedelta.data.case import (
     build,
     calendarize,
     extend,
+    filed_debt,
     stepped_maturities,
 )
-from valuedelta.data.facts import FactStore, trailing
+from valuedelta.data.facts import FactStore, latest_balances, trailing
 from valuedelta.data.market import Market
 from valuedelta.transactions.accounting import PurchaseAllocation
 from valuedelta.transactions.synergy import SynergyPlan
@@ -272,3 +273,14 @@ def test_case_terms_carry_price_mix_and_proven_access(tmp_path: Path) -> None:
     assert terms.retired_claim == pytest.approx(300.0)
     assert terms.issuance_cap == 0.5
     assert terms.closing_leverage_cap == 4.5
+
+
+def test_current_debt_older_than_long_term_debt_is_ignored(tmp_path: Path) -> None:
+    rows = company_facts(1, 1.0)
+    rows.append(fact("DebtCurrent", 480e6, None, "2021-09-30", "2021-11-01"))
+    path = tmp_path / "facts.parquet"
+    pd.DataFrame(rows).to_parquet(path)
+    frame = FactStore(path, date(2022, 6, 1)).load([1])
+    balances = latest_balances(frame[frame["end"] <= "2022-01-10"], 1)
+    assert balances.loc["current_debt", "end_date"] == "2021-09-30"
+    assert filed_debt(balances) == pytest.approx(300.0)
