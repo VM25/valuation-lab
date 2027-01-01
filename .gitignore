@@ -1,0 +1,44 @@
+# local
+/docs/
+/internal/
+
+# credentials
+.env
+.env.*
+*.pem
+*.key
+
+# data
+/data/raw/
+/data/cache/
+/data/scratch/
+/results/
+
+# python
+__pycache__/
+*.py[cod]
+.venv
+*.egg-info/
+/build/
+/dist/
+.pytest_cache/
+.hypothesis/
+.mypy_cache/
+.ruff_cache/
+.coverage
+
+# web
+node_modules/
+/web/dist/
+/web/test-results/
+/web/playwright-report/
+/web/.vite/
+*.tsbuildinfo
+.netlify/
+
+# system
+.DS_Store
+*.log
+.idea/
+.vscode/
+.claude/
