@@ -8,6 +8,7 @@ from datetime import date
 from pathlib import Path
 
 import pandas as pd
+import typer
 
 from valuedelta.simulation import panel
 from valuedelta.simulation.calibrate import estimate
@@ -25,7 +26,7 @@ def studied() -> tuple[int, ...]:
     return tuple(sorted(found))
 
 
-def main() -> None:
+def main(out: Path = Path("results/forecasts.json")) -> None:
     hidden = studied()
     realized = panel.build(SOURCE, date(2026, 12, 26), hidden)
     made = []
@@ -44,10 +45,9 @@ def main() -> None:
     )
     print("\nshare inside the 80% range by origin year")
     print(spread.round(2).to_string())
-    out = Path("results/forecasts.json")
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps(json.loads(table.reset_index().to_json(orient="records")), indent=1))
 
 
 if __name__ == "__main__":
-    main()
+    typer.run(main)
