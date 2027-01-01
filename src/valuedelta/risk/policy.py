@@ -7,13 +7,7 @@ from dataclasses import dataclass
 import numpy as np
 from pydantic import BaseModel, ConfigDict, Field
 
-from valuedelta.risk.measures import (
-    expected_shortfall,
-    mean_interval,
-    shortfall_interval,
-    value_at_risk,
-    wilson,
-)
+from valuedelta.risk.measures import mean_interval, tail, wilson
 from valuedelta.transactions.deal import Outcome
 from valuedelta.types import Status
 
@@ -126,6 +120,7 @@ def measure(outcome: Outcome, reference: float, policy: RiskPolicy) -> Measures:
     """Only the debt tests of the policy are used: their limits and first year."""
     change = outcome.change
     loss = -change / reference
+    worst = tail(loss)
     s = outcome.schedule
     late = s.leverage[:, policy.leverage_from - 1 :]
     return Measures(
@@ -135,9 +130,9 @@ def measure(outcome: Outcome, reference: float, policy: RiskPolicy) -> Measures:
         shortfall_count=int(np.count_nonzero(s.any_shortfall)),
         leverage_count=int(np.count_nonzero((late > policy.leverage_limit).any(axis=1))),
         coverage_count=int(np.count_nonzero((s.coverage < policy.coverage_limit).any(axis=1))),
-        tail_loss=expected_shortfall(loss),
-        tail_interval=shortfall_interval(loss),
-        loss_threshold=value_at_risk(loss),
+        tail_loss=worst.shortfall,
+        tail_interval=(worst.low, worst.high),
+        loss_threshold=worst.threshold,
         reference=reference,
         paths=change.size,
     )

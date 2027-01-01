@@ -15,9 +15,19 @@ import typer
 
 from valuedelta.data.case import Case, build, read_case
 from valuedelta.data.market import Market
+from valuedelta.research.sensitivity import (
+    STRESSES,
+    VARIANTS,
+    Setting,
+    examine,
+    required_synergy,
+    stressed,
+    tolerable_margin_loss,
+)
 from valuedelta.research.study import SEED, Paths, plain, run_view, views
 from valuedelta.simulation import panel
 from valuedelta.simulation.calibrate import OperatingModel, estimate
+from valuedelta.types import InvalidInputError
 
 DATA = Path("data")
 PANEL = DATA / "scratch/panel_facts.parquet"
@@ -47,45 +57,111 @@ def solve(key: str, view: str, paths: Paths, seed: int) -> object:
     return plain(run_view(views(case)[view], model, credit, paths, seed))
 
 
-def main(
+def vary(key: str, view: str, name: str, paths: Paths, seed: int) -> object:
+    case, model, market = load(key)
+    base = Setting(views(case)[view], model, market.credit(case.record.cutoff))
+    try:
+        setting = base if name == "base" else VARIANTS[name](base)
+        return plain(examine(setting, paths, seed))
+    except InvalidInputError as error:
+        return {"status": "invalid", "reason": str(error)}
+
+
+def origin(key: str) -> dict[str, object]:
+    """What is needed to reproduce a stored result."""
+    files = (PANEL, FACTS, MARKET, DATA / f"cases/{key}.toml")
+    return {
+        "case": key,
+        "commit": git("rev-parse", "HEAD"),
+        "modified": bool(git("status", "--porcelain")),
+        "inputs": {p.name: digest(p) for p in files},
+        "packages": {p: version(p) for p in ("numpy", "scipy", "pandas", "scikit-learn")},
+    }
+
+
+def store(target: Path, record: dict[str, object], started: float) -> None:
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps(plain(record), indent=1, sort_keys=True) + "\n")
+    print(f"{target} {time.monotonic() - started:.0f}s", flush=True)
+
+
+app = typer.Typer(add_completion=False)
+Out = Annotated[Path, typer.Option()]
+
+
+@app.command()
+def compare(
     keys: list[str],
     search: int = 50_000,
     check: int = 100_000,
     seed: Annotated[list[int] | None, typer.Option()] = None,
     jobs: int = 4,
-    out: Annotated[Path, typer.Option()] = Path("results/runs"),
+    out: Out = Path("results/runs"),
 ) -> None:
+    """The proposed terms, the best mixes, and the price limits of each case."""
     started = time.monotonic()
-    chosen = seed or [SEED]
     paths = Paths(search, check)
-    inputs = {p.name: digest(p) for p in (PANEL, FACTS, MARKET)}
-    commit, modified = git("rev-parse", "HEAD"), bool(git("status", "--porcelain"))
     cases = {key: load(key)[0] for key in keys}
-    out.mkdir(parents=True, exist_ok=True)
+    origins = {key: origin(key) for key in keys}
     with ProcessPoolExecutor(max_workers=jobs) as pool:
         waiting = {
             (key, s): {v: pool.submit(solve, key, v, paths, s) for v in views(case)}
             for key, case in cases.items()
-            for s in chosen
+            for s in seed or [SEED]
         }
         for (key, s), found in waiting.items():
-            case = cases[key]
-            record = {
-                "case": key,
-                "cutoff": case.record.cutoff.isoformat(),
-                "commit": commit,
-                "modified": modified,
-                "inputs": inputs | {f"{key}.toml": digest(DATA / f"cases/{key}.toml")},
-                "packages": {p: version(p) for p in ("numpy", "scipy", "pandas", "scikit-learn")},
+            record = origins[key] | {
+                "cutoff": cases[key].record.cutoff.isoformat(),
                 "seed": s,
                 "paths": paths,
-                "deals": views(case),
+                "deals": views(cases[key]),
                 "views": {v: f.result() for v, f in found.items()},
             }
-            target = out / f"{key}-{search}-{check}-{s}.json"
-            target.write_text(json.dumps(plain(record), indent=1, sort_keys=True) + "\n")
-            print(f"{target} {time.monotonic() - started:.0f}s", flush=True)
+            store(out / f"{key}-{search}-{check}-{s}.json", record, started)
+
+
+@app.command()
+def sensitivity(
+    keys: list[str],
+    search: int = 10_000,
+    seed: int = SEED,
+    jobs: int = 4,
+    out: Out = Path("results/sensitivity"),
+) -> None:
+    """One change at a time, joint stresses, and the levels that remove the gain."""
+    started = time.monotonic()
+    paths = Paths(search=search)
+    cases = {key: load(key)[0] for key in keys}
+    origins = {key: origin(key) for key in keys}
+    with ProcessPoolExecutor(max_workers=jobs) as pool:
+        waiting = {
+            key: {
+                v: {n: pool.submit(vary, key, v, n, paths, seed) for n in ("base", *VARIANTS)}
+                for v in views(case)
+            }
+            for key, case in cases.items()
+        }
+        for key, by_view in waiting.items():
+            deals = views(cases[key])
+            record = origins[key] | {
+                "seed": seed,
+                "paths": paths,
+                "variants": {
+                    v: {n: f.result() for n, f in found.items()} for v, found in by_view.items()
+                },
+                "stresses": {
+                    v: {n: stressed(d, s) for n, s in STRESSES.items()} for v, d in deals.items()
+                },
+                "reverse": {
+                    v: {
+                        "required synergy": required_synergy(d),
+                        "tolerable target margin loss": tolerable_margin_loss(d),
+                    }
+                    for v, d in deals.items()
+                },
+            }
+            store(out / f"{key}-{search}-{seed}.json", record, started)
 
 
 if __name__ == "__main__":
-    typer.run(main)
+    app()

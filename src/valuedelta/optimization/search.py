@@ -164,11 +164,13 @@ class Search:
 
     def _quick_status(self, price: float, policy: RiskPolicy, mixes: list[Mix] | None) -> Status:
         options = self.fundable(price, mixes if mixes is not None else self._mixes(price))
-        found = {self.assess(price, m, policy, quick=True).status for m in options}
-        for status in (Status.FEASIBLE, Status.INDETERMINATE):
-            if status in found:
+        unclear = False
+        for mix in options:
+            status = self.assess(price, mix, policy, quick=True).status
+            if status is Status.FEASIBLE:
                 return status
-        return Status.INFEASIBLE
+            unclear = unclear or status is Status.INDETERMINATE
+        return Status.INDETERMINATE if unclear else Status.INFEASIBLE
 
     def ceiling(
         self,
