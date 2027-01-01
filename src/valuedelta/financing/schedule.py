@@ -43,6 +43,7 @@ class CreditPolicy(BaseModel):
     distress_leverage: float = 4.0
     endogenous_spread: bool = True
     flat_spread: float = 0.02
+    floating_new_debt: bool = False
 
 
 @dataclass(frozen=True)
@@ -130,7 +131,8 @@ def run_schedule(
     for y in range(HORIZON):
         shock = 0.0 if credit_shock is None else credit_shock[:, y]
         drawn_rate = np.maximum(policy.base_rate + policy.flat_spread + shock, 0.0)
-        interest = legacy * claims.debt_rate + new * new_rate + drawn * drawn_rate
+        rate = np.maximum(new_rate + shock, 0.0) if policy.floating_new_debt else new_rate
+        interest = legacy * claims.debt_rate + new * rate + drawn * drawn_rate
         saved = tax_benefit(interest, ebitda[:, y], taxable[:, y], tax_rate, policy.interest_cap)
         amortized = np.minimum(new, scheduled)
         maturing = np.minimum(legacy, claims.maturities[y])

@@ -118,6 +118,7 @@ VARIANTS: dict[str, Variant] = {
     "certain credit": _without(uncertain_credit=False),
     "fat tails": _without(tail_degrees=5.0),
     "one borrowing rate": _credit(endogenous_spread=False),
+    "floating rate on new debt": _credit(floating_new_debt=True),
     "distress cost": _credit(distress_cost=0.05),
     "no interest tax savings": _credit(interest_cap=0.0, long_run_leverage=0.0),
     # Uncertain assumptions.
@@ -241,6 +242,8 @@ class Stressed:
     alone_shortfall: float
     peak_leverage: float
     alone_peak_leverage: float
+    later_leverage: float
+    """Highest year-end leverage from year three, when the policies start to test it."""
     lowest_coverage: float
     alone_lowest_coverage: float
 
@@ -277,6 +280,7 @@ def stressed(deal: Deal, stress: Stress) -> Stressed:
         alone_shortfall=float(alone.shortfall.max()),
         peak_leverage=float(with_deal.leverage.max()),
         alone_peak_leverage=float(alone.leverage.max()),
+        later_leverage=float(with_deal.leverage[:, 2:].max()),
         lowest_coverage=float(with_deal.coverage.min()),
         alone_lowest_coverage=float(alone.coverage.min()),
     )

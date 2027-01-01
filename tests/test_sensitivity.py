@@ -12,6 +12,7 @@ from valuedelta.research.sensitivity import (
     STRESSES,
     VARIANTS,
     Setting,
+    Stress,
     examine,
     required_synergy,
     stressed,
@@ -111,3 +112,20 @@ def test_tolerable_margin_loss_applies_to_the_target_only() -> None:
     assert found.status is Status.FEASIBLE
     assert found.value is not None
     assert 0 < found.value < max(d.target.plan.margin)
+
+
+def test_floating_debt_passes_credit_moves_into_interest() -> None:
+    d = setting(2500.0).deal
+    wide = Stress(spread=(0.02,) * 5)
+    fixed = stressed(d, wide)
+    floating = d.model_copy(
+        update={"credit": d.credit.model_copy(update={"floating_new_debt": True})}
+    )
+    assert stressed(floating, wide).lowest_coverage < fixed.lowest_coverage
+    assert stressed(floating, STRESSES["none"]) == stressed(d, STRESSES["none"])
+
+
+def test_year_three_leverage_shows_slower_repayment() -> None:
+    d = with_terms(setting(2500.0).deal, weights=(0.0, 1.0, 0.0))
+    slow, usual = (stressed(d, STRESSES[k]) for k in ("slow debt reduction", "none"))
+    assert slow.later_leverage > usual.later_leverage
