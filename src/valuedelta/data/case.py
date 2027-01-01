@@ -335,7 +335,9 @@ def _company(
     disclosed = record.forecast.free_cash_flow if record.forecast else None
     before_impairment = recent["operating_income"] + recent["impairment"].fillna(0)
     unproven = record.forecast is None and bool((before_impairment < 0).any())
-    return CompanyInputs(company, balance | {"trailing_revenue": twelve}, disclosed, unproven)
+    amortization = part("amortization") or float(np.nan_to_num(history["amortization"].iloc[-1]))
+    memo = {"trailing_revenue": twelve, "trailing_amortization": amortization}
+    return CompanyInputs(company, balance | memo, disclosed, unproven)
 
 
 _HISTORY = (
