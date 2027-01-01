@@ -121,6 +121,10 @@ class CaseRecord(Record):
             raise InvalidInputError("dates must run reference, announcement, cutoff")
         if self.consideration.quote_date > self.cutoff:
             raise InvalidInputError("the reference quote postdates the cutoff")
+        for company in (self.acquirer, self.target):
+            # Filed results replace any projection of a year that is already over.
+            if company.forecast and min(company.forecast.ends) <= self.reference_date:
+                raise InvalidInputError(f"{company.name}: a forecast year has already ended")
         return self
 
 
@@ -285,7 +289,7 @@ def _company(
     rate = float(np.clip(record.values.get("tax_rate", rate), *TAX_RANGE))
     debt = balance.get("debt", filed_debt(filed))
     cash = need("cash") + balance.get("short_investments", 0.0)
-    paid = float(history["interest"].iloc[-1]) if "interest" in history else float("nan")
+    paid = part("interest") or float(history["interest"].iloc[-1])
     cost = record.values.get("debt_rate", paid / debt if debt > 0 else 0.0)
     if debt > 0 and not np.isfinite(cost):
         raise InvalidInputError(f"{record.name}: interest is needed but not filed")
@@ -352,7 +356,7 @@ def build(record: CaseRecord, facts: Path, market: Market, sector_growth: float)
     large = shares * quote >= LARGE_EQUITY
     own = market.as_of(record.cutoff, record.acquirer.industry, large)
     other = market.as_of(record.cutoff, record.target.industry, large)
-    long_run = min(LONG_RUN_GROWTH, own.risk_free)
+    long_run = min(LONG_RUN_GROWTH, own.long_rate)
     a, t = (
         _company(c, frame, record.reference_date, m.required_return, sector_growth, long_run)
         for c, m in ((record.acquirer, own), (record.target, other))

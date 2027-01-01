@@ -14,6 +14,8 @@ from valuedelta.types import InvalidInputError
 from valuedelta.valuation.cost_of_capital import unlevered_return
 
 BETA_YEARS = 5
+RETURN_MONTHS = 60
+MINIMUM_MONTHS = 48
 CREDIT_LINK = -0.5
 CREDIT_START = 1960
 
@@ -30,6 +32,9 @@ class Shape(BaseModel):
 @dataclass(frozen=True)
 class MarketInputs:
     risk_free: float
+    """Treasury rate at the cutoff, the base for borrowing costs."""
+    long_rate: float
+    """Treasury rate averaged over the same years as beta and the premium."""
     equity_premium: float
     asset_beta: float
     baa_spread: float
@@ -37,7 +42,7 @@ class MarketInputs:
 
     @property
     def required_return(self) -> float:
-        return unlevered_return(self.risk_free, self.equity_premium, self.asset_beta)
+        return unlevered_return(self.long_rate, self.equity_premium, self.asset_beta)
 
 
 class Market(BaseModel):
@@ -48,6 +53,8 @@ class Market(BaseModel):
     """Monthly averages keyed by the first day of the month they cover."""
     equity_premium: dict[date, float]
     """Start-of-month values."""
+    long_rate: dict[date, float]
+    """Ten-year Treasury rate on the same days as the premium."""
     asset_beta: dict[int, dict[str, float]]
     """Keyed by the year whose January the table was published in."""
     spread_shape: dict[str, Shape]
@@ -63,8 +70,15 @@ class Market(BaseModel):
                 raise InvalidInputError(f"no market value published near {cutoff}")
             return series[max(usable)]
 
+        def average(series: dict[date, float]) -> float:
+            last(series, 31)
+            days = sorted(d for d in series if d <= cutoff)[-RETURN_MONTHS:]
+            if len(days) < MINIMUM_MONTHS:
+                raise InvalidInputError(f"too little rate history before {cutoff}")
+            return float(np.mean([series[d] for d in days]))
+
         rate = last(self.treasury, 7)
-        premium = last(self.equity_premium, 31)
+        long_rate, premium = average(self.long_rate), average(self.equity_premium)
         spread = last(self.published_spreads(cutoff), 62)
         shape = self.spread_shape["large" if large else "small"]
         table = SpreadTable(
@@ -77,7 +91,7 @@ class Market(BaseModel):
         ]
         if not recent:
             raise InvalidInputError(f"no published beta for {industry} by {cutoff}")
-        return MarketInputs(rate, premium, float(np.mean(recent)), spread, table)
+        return MarketInputs(rate, long_rate, premium, float(np.mean(recent)), spread, table)
 
     def credit(self, cutoff: date) -> CreditModel:
         """Yearly persistence and shock size of the Baa spread up to the cutoff."""

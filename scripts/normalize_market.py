@@ -48,9 +48,10 @@ def spreads() -> dict[str, float]:
     return {str(d): round(float(v) / 100, 6) for d, v in table.itertuples(index=False)}
 
 
-def premiums() -> dict[str, float]:
+def monthly(name: str) -> dict[str, float]:
+    """One start-of-month column of the equity premium workbook."""
     table = sheet(RAW / "ERPbymonth.xlsx")
-    column = [str(x).strip() for x in table.iloc[0]].index("ERP (T12m)")
+    column = [str(x).strip() for x in table.iloc[0]].index(name)
     found: dict[str, float] = {}
     for row in table.iloc[1:].itertuples(index=False):
         day = pd.to_datetime(row[0], errors="coerce")
@@ -107,7 +108,8 @@ if __name__ == "__main__":
     content = {
         "treasury": rates,
         "baa_spread": spreads(),
-        "equity_premium": premiums(),
+        "equity_premium": monthly("ERP (T12m)"),
+        "long_rate": monthly("T.Bond Rate"),
         "asset_beta": betas(),
         "spread_shape": shapes(),
     }

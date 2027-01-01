@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import date
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -26,10 +27,14 @@ from valuedelta.transactions.accounting import PurchaseAllocation
 from valuedelta.transactions.synergy import SynergyPlan
 from valuedelta.types import HORIZON, InvalidInputError
 
-MARKET = {
+MONTHS = [f"{y}-{m:02d}-01" for y in range(1990, 2023) for m in range(1, 13)]
+MONTHS += ["2023-01-01", "2023-02-01", "2023-03-01"]
+
+MARKET: dict[str, Any] = {
     "treasury": {"2023-04-10": 0.0341, "2023-04-11": 0.0343, "2023-04-12": 0.0341},
     "baa_spread": {"2023-02-01": 0.0190, "2023-03-01": 0.0205, "2023-04-01": 0.0222},
-    "equity_premium": {"2023-04-01": 0.0544, "2023-05-01": 0.0500},
+    "equity_premium": dict.fromkeys(MONTHS, 0.05) | {"2023-04-01": 0.0620, "2023-05-01": 0.90},
+    "long_rate": dict.fromkeys(MONTHS, 0.02) | {"2023-04-01": 0.0320, "2023-05-01": 0.90},
     "asset_beta": {
         "2017": {"Machinery": 9.0},
         "2022": {"Machinery": 1.05},
@@ -46,12 +51,21 @@ MARKET = {
 def test_market_inputs_use_only_what_was_published_by_the_cutoff() -> None:
     m = Market.model_validate(MARKET).as_of(date(2023, 4, 11), "Machinery", large=True)
     assert m.risk_free == 0.0343
-    assert m.equity_premium == 0.0544
+    # Sixty start-of-month values to the cutoff, never a later one.
+    assert m.equity_premium == pytest.approx(0.0502)
+    assert m.long_rate == pytest.approx(0.0202)
     # March is the last complete month of spreads.
     assert m.baa_spread == 0.0205
     # Averaged over tables from the five years to the cutoff.
     assert m.asset_beta == pytest.approx(1.075)
-    assert m.required_return == pytest.approx(0.0343 + 1.075 * 0.0544)
+    assert m.required_return == pytest.approx(0.0202 + 1.075 * 0.0502)
+
+
+def test_short_premium_history_is_rejected() -> None:
+    short = {"2023-03-01": 0.05, "2023-04-01": 0.05}
+    market = Market.model_validate(MARKET | {"equity_premium": short})
+    with pytest.raises(InvalidInputError, match="history"):
+        market.as_of(date(2023, 4, 11), "Machinery", large=True)
 
 
 def test_spread_table_is_scaled_to_the_dated_market_spread() -> None:
@@ -198,17 +212,18 @@ def company_facts(cik: int, scale: float) -> list[dict[str, object]]:
     return [r | {"cik": f"{cik:010d}"} for r in rows]
 
 
+def small_market() -> Market:
+    return Market.model_validate(
+        MARKET
+        | {"treasury": {"2022-06-01": 0.03}}
+        | {"baa_spread": {f"{y}-05-01": 0.02 + 0.001 * (y % 3) for y in range(1990, 2023)}}
+    )
+
+
 def small_case(tmp_path: Path) -> Case:
     path = tmp_path / "facts.parquet"
     pd.DataFrame(company_facts(1, 5.0) + company_facts(2, 1.0)).to_parquet(path)
-    market = Market.model_validate(
-        MARKET
-        | {
-            "treasury": {"2022-06-01": 0.03},
-            "equity_premium": {"2022-06-01": 0.05},
-        }
-        | {"baa_spread": {f"{y}-05-01": 0.02 + 0.001 * (y % 3) for y in range(1990, 2023)}}
-    )
+    market = small_market()
     record = CaseRecord(
         case_id="small",
         title="A buys T",
@@ -284,3 +299,38 @@ def test_current_debt_older_than_long_term_debt_is_ignored(tmp_path: Path) -> No
     balances = latest_balances(frame[frame["end"] <= "2022-01-10"], 1)
     assert balances.loc["current_debt", "end_date"] == "2021-09-30"
     assert filed_debt(balances) == pytest.approx(300.0)
+
+
+def test_forecast_years_already_ended_are_rejected(tmp_path: Path) -> None:
+    record = small_case(tmp_path).record
+    forecast = Forecast(
+        ends=(date(2021, 12, 31), date(2022, 12, 31)),
+        revenue=(900.0, 1100.0),
+        ebitda=(150.0, 209.0),
+        source="test",
+    )
+    fields = record.model_dump()
+    fields["target"]["forecast"] = forecast.model_dump()
+    with pytest.raises(ValueError, match="already ended"):
+        CaseRecord.model_validate(fields)
+
+
+def test_interest_rate_uses_the_twelve_months_to_the_reference_date(tmp_path: Path) -> None:
+    rows = company_facts(1, 5.0) + company_facts(2, 1.0)
+    rows += [
+        fact("InterestExpense", 9e6, "2021-01-01", "2021-03-31", "2022-05-01")
+        | {"cik": f"{2:010d}"},
+        fact("InterestExpense", 4e6, "2020-01-01", "2020-03-31", "2021-05-01")
+        | {"cik": f"{2:010d}"},
+    ]
+    path = tmp_path / "more.parquet"
+    pd.DataFrame(rows).to_parquet(path)
+    record = small_case(tmp_path).record
+    fields: dict[str, Any] = record.model_dump() | {"reference_date": date(2021, 3, 31)}
+    fields["target"]["forecast"] = None
+    fields["target"]["values"] = {"debt": 300.0, "cash": 90.0, "receivables": 1.0, "payables": 1.0}
+    fields["acquirer"]["values"] = fields["target"]["values"]
+    market = small_market()
+    case = build(CaseRecord.model_validate(fields), path, market, sector_growth=0.04)
+    # 15 for 2020 plus 9 less 4, over debt of 300.
+    assert case.target.company.debt_rate == pytest.approx(20 / 300)
