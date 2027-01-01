@@ -157,3 +157,31 @@ def latest_balances(frame: pd.DataFrame, cik: int) -> pd.DataFrame:
     columns = ["val", "unit", "tag", "end_date", "accn", "form", "filed_date"]
     table: pd.DataFrame = first[columns]
     return table
+
+
+def trailing(frame: pd.DataFrame, cik: int, concept: str, end: date) -> float | None:
+    """Twelve months to ``end``: last fiscal year plus the current part less the prior part."""
+    own = frame[
+        (frame["cik"] == f"{cik:010d}") & (frame["concept"] == concept) & frame["start"].notna()
+    ]
+    close = pd.Timestamp(end)
+    week = pd.Timedelta(days=10)
+
+    def value(ending: pd.Timestamp, low: float, high: float) -> tuple[float, int] | None:
+        near = own[(own["end"] - ending).abs().le(week) & own["days"].between(low, high)]
+        if near.empty:
+            return None
+        row = near.sort_values(["rank", "filed"], ascending=[True, False]).iloc[0]
+        return float(row["val"]), int(row["days"])
+
+    full = value(close, 350, 380)
+    if full:
+        return full[0]
+    for months in (9, 6, 3):
+        span = months * 365 / 12
+        part = value(close, span - 12, span + 12)
+        prior = value(close - pd.Timedelta(days=364), span - 12, span + 12)
+        year = value(close - pd.Timedelta(days=span), 350, 380)
+        if part and prior and year:
+            return year[0] + part[0] - prior[0]
+    return None
