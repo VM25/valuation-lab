@@ -137,9 +137,28 @@ def _latest_version(frame: pd.DataFrame) -> pd.DataFrame:
     return ordered.drop_duplicates(["cik", "concept", "end"])
 
 
+def _without_sign_slips(flows: pd.DataFrame) -> pd.DataFrame:
+    """Drop a value that more filings report with the opposite sign."""
+    period = ["cik", "concept", "rank", "end"]
+    counts = flows.groupby([*period, "val"]).size().rename("filings").reset_index()
+    opposite = counts.assign(val=-counts["val"]).rename(columns={"filings": "against"})
+    both = counts.merge(opposite, on=[*period, "val"])
+    slips = both.loc[(both["val"] != 0) & (both["against"] > both["filings"]), [*period, "val"]]
+    marked = flows.merge(slips, on=[*period, "val"], how="left", indicator=True)
+    return marked[marked["_merge"] == "left_only"].drop(columns="_merge")
+
+
+def _whole_impairments(flows: pd.DataFrame) -> pd.DataFrame:
+    """Rank the largest impairment first, since the tags overlap and some hold only a part."""
+    charge = flows["concept"] == "impairment"
+    order = flows["val"].where(charge).groupby([flows["cik"], flows["end"]]).rank(ascending=False)
+    return flows.assign(rank=flows["rank"].where(~charge, order))
+
+
 def annual(frame: pd.DataFrame) -> pd.DataFrame:
     """Full-year flows and year-end balances, one row per company and fiscal year end."""
-    flows = _latest_version(frame[frame["days"].between(350, 380)])
+    full = _without_sign_slips(frame[frame["days"].between(350, 380)])
+    flows = _latest_version(_whole_impairments(full))
     wide = flows.pivot(index=["cik", "end"], columns="concept", values="val")
     stocks = _latest_version(frame[frame["start"].isna()])
     points = stocks.pivot(index=["cik", "end"], columns="concept", values="val")
@@ -164,6 +183,8 @@ def trailing(frame: pd.DataFrame, cik: int, concept: str, end: date) -> float | 
     own = frame[
         (frame["cik"] == f"{cik:010d}") & (frame["concept"] == concept) & frame["start"].notna()
     ]
+    if concept == "impairment":
+        own = own.assign(rank=-own["val"])  # Overlapping tags: the largest is the whole charge.
     close = pd.Timestamp(end)
     week = pd.Timedelta(days=10)
 
