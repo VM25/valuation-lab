@@ -265,6 +265,32 @@ def test_balances_are_taken_at_the_reference_date(tmp_path: Path) -> None:
     assert case.target.company.shares == pytest.approx(50.0)
 
 
+def test_own_quarter_end_may_follow_the_reference_date(tmp_path: Path) -> None:
+    case = small_case(tmp_path)
+    later = case.record.target.model_copy(update={"balance_date": date(2022, 1, 31)})
+    record = CaseRecord.model_validate(case.record.model_dump() | {"target": later.model_dump()})
+    rows = company_facts(1, 5.0) + company_facts(2, 1.0)
+    rows += [
+        fact("CashAndCashEquivalentsAtCarryingValue", 70e6, None, "2022-01-31", "2022-03-05")
+        | {"cik": f"{cik:010d}"}
+        for cik in (1, 2)
+    ]
+    path = tmp_path / "later.parquet"
+    pd.DataFrame(rows).to_parquet(path)
+    built = build(record, path, small_market(), sector_growth=0.04)
+    assert built.deal.target.cash == pytest.approx(70.0)
+    assert built.deal.acquirer.cash == pytest.approx(450.0)
+    assert built.deal.target.plan.revenue_base == case.deal.target.plan.revenue_base
+
+
+@pytest.mark.parametrize("day", [date(2021, 11, 30), date(2022, 3, 31)])
+def test_own_quarter_end_stays_near_the_reference_date(tmp_path: Path, day: date) -> None:
+    record = small_case(tmp_path).record
+    moved = record.target.model_copy(update={"balance_date": day})
+    with pytest.raises(ValueError, match="quarter-end"):
+        CaseRecord.model_validate(record.model_dump() | {"target": moved.model_dump()})
+
+
 def test_disclosed_forecast_becomes_the_target_plan(tmp_path: Path) -> None:
     plan = small_case(tmp_path).target.company.plan
     assert plan.revenue_base == pytest.approx(1000.0)
@@ -280,6 +306,14 @@ def test_company_without_a_forecast_uses_filed_margins_and_sector_growth(tmp_pat
     assert plan.revenue_base == pytest.approx(5000.0)
     assert plan.growth[0] == pytest.approx(0.04)
     assert plan.margin == pytest.approx((0.17,) * 5)
+
+
+def test_filed_margin_replaces_an_untagged_history(tmp_path: Path) -> None:
+    case = small_case(tmp_path)
+    acquirer = case.record.acquirer.model_copy(update={"values": {"margin": 0.153}})
+    record = case.record.model_copy(update={"acquirer": acquirer})
+    built = build(record, tmp_path / "facts.parquet", small_market(), sector_growth=0.04)
+    assert built.deal.acquirer.plan.margin == pytest.approx((0.153,) * HORIZON)
 
 
 def test_case_terms_carry_price_mix_and_proven_access(tmp_path: Path) -> None:

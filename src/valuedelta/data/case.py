@@ -29,6 +29,7 @@ LARGE_EQUITY = 5000.0
 STRUCTURAL_CHANGE = 0.15
 LEVERAGE_CAP = 4.5
 ISSUANCE_CAP = 0.5
+QUARTER_GAP = timedelta(days=35)
 
 
 class Record(BaseModel):
@@ -66,6 +67,8 @@ class CompanyRecord(Record):
     """Filed values that the tagged data lacks or states on a different basis."""
     maturities: tuple[float, ...] | None = None
     notes: dict[str, str] = {}
+    balance_date: date | None = None
+    """Own quarter-end where it falls up to a month after the reference date."""
 
 
 class Consideration(Record):
@@ -125,6 +128,9 @@ class CaseRecord(Record):
         if self.consideration.quote_date > self.cutoff:
             raise InvalidInputError("the reference quote postdates the cutoff")
         for company in (self.acquirer, self.target):
+            gap = (company.balance_date or self.reference_date) - self.reference_date
+            if not timedelta(0) <= gap <= QUARTER_GAP:
+                raise InvalidInputError(f"{company.name}: quarter-end is not near the reference")
             # Filed results replace any projection of a year that is already over.
             if company.forecast and min(company.forecast.ends) <= self.reference_date:
                 raise InvalidInputError(f"{company.name}: a forecast year has already ended")
@@ -226,8 +232,9 @@ def _company(
 ) -> CompanyInputs:
     key = f"{record.cik:010d}"
     # Share counts on report covers postdate the balance sheet by design.
+    closing = record.balance_date or reference
     dated = frame["start"].notna() | (frame["concept"] == "shares_outstanding")
-    limit = pd.Timestamp(reference) + pd.Timedelta(days=10)
+    limit = pd.Timestamp(closing) + pd.Timedelta(days=10)
     frame = frame[dated | (frame["end"] <= limit)]
     history = pd.DataFrame(annual(frame).xs(key, level=0)) / 1e6
     history = history.reindex(columns=sorted({*history.columns, *_HISTORY}))
@@ -250,7 +257,7 @@ def _company(
         value = record.values.get(f"trailing_{name}")
         if value is not None:
             return value
-        found = trailing(frame, record.cik, name, reference)
+        found = trailing(frame, record.cik, name, closing)
         return (found or 0.0) / 1e6
 
     last_year = float(history["revenue"].iloc[-1])
@@ -279,7 +286,7 @@ def _company(
         if abs(twelve / last_year - 1) > STRUCTURAL_CHANGE:
             income, charge = part("operating_income"), part("impairment")
             average = (income + part("depreciation_amortization") + charge) / twelve
-        margins = [average]
+        margins = [record.values.get("margin", average)]
     margins = (margins + [margins[-1]] * HORIZON)[:HORIZON]
 
     depreciation = record.values.get("depreciation_share", float(own.tail(3).sum() / sales.sum()))
@@ -300,7 +307,7 @@ def _company(
         raise InvalidInputError(f"{record.name}: interest is needed but not filed")
     table_five = record.maturities or tuple(balance.get(f"maturity_{i}", 0.0) for i in range(1, 6))
     # The last fiscal year can include a one-off payment that will not recur.
-    paid_out = run_rate(frame, record.cik, "dividends", reference)
+    paid_out = run_rate(frame, record.cik, "dividends", closing)
     last_paid = float(np.nan_to_num(history["dividends"].iloc[-1]))
     dividends = last_paid if paid_out is None else paid_out / 1e6
     company = Company(
