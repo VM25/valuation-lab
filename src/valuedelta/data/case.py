@@ -113,6 +113,8 @@ class CaseRecord(Record):
     allocation: PurchaseAllocation
     later_quote: float | None = None
     """Acquirer price shortly before the cutoff, for sensitivity only."""
+    target_quote: float | None = None
+    """Target price on the last day unaffected by the offer."""
     sources: dict[str, str]
 
     @model_validator(mode="after")
