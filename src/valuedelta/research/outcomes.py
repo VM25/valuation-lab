@@ -15,7 +15,20 @@ from valuedelta.transactions.deal import Evaluator
 
 YEARS = (1, 2, 3)
 RANGES = {"q05": 0.05, "q10": 0.10, "q50": 0.50, "q90": 0.90, "q95": 0.95}
-NEAREST = 185
+NEAR_TIE = 10
+FILED = (
+    "operating_income",
+    "depreciation_amortization",
+    "depreciation",
+    "amortization",
+    "impairment",
+    "interest",
+    "long_debt",
+    "total_debt",
+    "current_debt",
+    "cash",
+    "short_investments",
+)
 
 
 def expected(evaluator: Evaluator, price: float, weights: Mix) -> pd.DataFrame:
@@ -43,39 +56,30 @@ def expected(evaluator: Evaluator, price: float, weights: Mix) -> pd.DataFrame:
 
 
 def reported(history: pd.DataFrame, reference: date, closed: date) -> pd.DataFrame:
-    """Acquirer's fiscal years nearest one, two and three years after the reference date.
+    """Acquirer's three fiscal years from the one nearest a year after the reference date.
 
     A fiscal year that began before closing holds only part of the target.
     """
-    h = history.sort_index()
-    names = (
-        "operating_income",
-        "depreciation_amortization",
-        "impairment",
-        "current_debt",
-        "interest",
-        "long_debt",
-        "cash",
-    )
-    h = h.reindex(columns=["revenue", *names]) / 1e6
-    ebitda = h["operating_income"] + h["depreciation_amortization"] + h["impairment"].fillna(0)
-    debt = h["long_debt"] + h["current_debt"].fillna(0)
+    h = history.sort_index().reindex(columns=["revenue", *FILED]) / 1e6
+    # Amortization alone would understate profit, so depreciation has to be filed too.
+    parts = h["depreciation"] + h["amortization"].fillna(0)
+    noncash = h["depreciation_amortization"].fillna(parts)
+    ebitda = h["operating_income"] + noncash + h["impairment"].fillna(0)
+    debt = h["long_debt"].fillna(h["total_debt"]) + h["current_debt"].fillna(0)
+    cash = h["cash"] + h["short_investments"].fillna(0)
     ends = pd.DatetimeIndex(h.index)
+    distance = np.abs((ends - (pd.Timestamp(reference) + pd.DateOffset(years=1))).days.to_numpy())
+    near = np.flatnonzero(distance <= distance.min() + NEAR_TIE)
     rows: dict[int, dict[str, object]] = {}
-    for year in YEARS:
-        wanted = pd.Timestamp(reference) + pd.DateOffset(years=year)
-        distance = np.abs((ends - wanted).days.to_numpy())
-        at = int(np.argmin(distance))
-        if distance[at] > NEAREST:
-            continue
+    for year, at in zip(YEARS, range(int(near[-1]), len(h)), strict=False):
         end = ends[at]
         profit = float(ebitda.iloc[at])
-        net = max(float(debt.iloc[at] - h["cash"].iloc[at]), 0.0)
+        net = max(float(debt.iloc[at] - cash.iloc[at]), 0.0)
         rows[year] = {
             "end": end.date(),
             "revenue": float(h["revenue"].iloc[at]),
             "margin": profit / float(h["revenue"].iloc[at]),
-            "leverage": net / profit if profit > 0 else np.inf,
+            "leverage": np.inf if profit <= 0 else net / profit,
             "coverage": profit / float(h["interest"].iloc[at]),
             "whole_year": bool(end - pd.DateOffset(years=1) >= pd.Timestamp(closed)),
         }

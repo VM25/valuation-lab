@@ -23,6 +23,8 @@ def history(**changes: object) -> pd.DataFrame:
         "long_debt": [100e6, 100e6, 600e6, 500e6],
         "current_debt": [np.nan, np.nan, 20e6, 20e6],
         "cash": [50e6, 50e6, 160e6, 260e6],
+        "short_investments": [np.nan] * 4,
+        "total_debt": [np.nan] * 4,
     }
     ends = pd.to_datetime(["2020-12-31", "2021-12-31", "2022-12-31", "2023-12-31"])
     return pd.DataFrame(values | changes, index=ends)
@@ -46,6 +48,36 @@ def test_odd_quarter_reference_uses_the_nearest_fiscal_year() -> None:
     table = reported(history(), date(2021, 9, 30), closed=date(2021, 12, 1))
     assert table["end"].to_dict()[1] == date(2022, 12, 31)
     assert table["whole_year"].to_dict()[1]
+
+
+def test_years_follow_each_other_and_a_near_tie_takes_the_later() -> None:
+    ends = pd.to_datetime(["2016-10-01", "2017-09-30", "2018-09-29", "2019-09-28"])
+    table = reported(history().set_index(ends), date(2016, 3, 31), closed=date(2016, 11, 7))
+    assert list(table["end"]) == [date(2017, 9, 30), date(2018, 9, 29), date(2019, 9, 28)]
+
+
+def test_short_investments_count_as_cash_as_in_the_model() -> None:
+    table = reported(
+        history(short_investments=[0.0, 0.0, 60e6, 0.0]), date(2021, 12, 31), date(2022, 1, 1)
+    )
+    assert figure(table, 1, "leverage") == pytest.approx((620 - 160 - 60) / 230)
+
+
+def test_debt_filed_under_the_total_tag_is_used_when_the_usual_one_is_absent() -> None:
+    table = reported(
+        history(long_debt=[np.nan] * 4, total_debt=[100e6, 100e6, 600e6, 500e6]),
+        date(2021, 12, 31),
+        date(2022, 1, 1),
+    )
+    assert figure(table, 1, "leverage") == pytest.approx((620 - 160) / 230)
+
+
+def test_profit_is_missing_when_depreciation_is_not_filed() -> None:
+    parts = {"depreciation_amortization": [np.nan] * 4, "amortization": [20e6] * 4}
+    without = reported(history(**parts), date(2021, 12, 31), date(2022, 1, 1))
+    assert np.isnan(figure(without, 1, "margin"))
+    both = reported(history(**parts, depreciation=[40e6] * 4), date(2021, 12, 31), date(2022, 1, 1))
+    assert figure(both, 1, "margin") == pytest.approx((150 + 60 + 20) / 1500)
 
 
 def test_missing_figures_stay_missing() -> None:
