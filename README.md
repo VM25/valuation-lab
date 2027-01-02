@@ -2,6 +2,8 @@
 
 **Acquisition Pricing, Financing & Shareholder Risk**
 
+[Explore ValueDelta](https://valuedelta.netlify.app)
+
 A corporate finance project examining how much a buyer could afford to pay for an acquisition, how the purchase could be financed, and how much risk shareholders would carry if results fell short of plan.
 
 An acquisition can look profitable on plan and still expose shareholders to large losses. ValueDelta examines nine completed acquisitions using information available before each closing, estimates the highest price that stayed within a common set of risk limits, and compares expected results with later company reports.
