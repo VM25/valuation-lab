@@ -60,7 +60,7 @@ export function StoryPage() {
     requestAnimationFrame(() => document.getElementById('price-h')?.focus({ preventScroll: true }))
   }, [title, location])
   if (failed) return (
-    <><Header /><main id="content" className="fault"><h1>The deal figures could not be loaded</h1><p>The story needs the stored figures for this deal. Check the connection, then try again.</p><button type="button" className="act main" onClick={retry}>Try again</button></main></>
+    <><Header /><main id="content" className="fault"><h1>The deal figures could not be loaded</h1><p>Check the connection, then try again.</p><button type="button" className="act main" onClick={retry}>Try again</button></main></>
   )
   if (!held || !title) return <><Header /><main id="content" className="fault" aria-busy="true"><h1>{wanted && wanted !== 'mksi-newp' ? 'How much could the buyer afford to pay?' : 'How much could MKS afford to pay?'}</h1><p role="status">Loading the deal figures</p></main></>
   const key = [held.lib, held.det, held.all, held.grid]
@@ -77,7 +77,7 @@ export function StoryPage() {
     <>
       <a href="#price-h" className="vd-skip" onClick={(e) => { e.preventDefault(); document.getElementById('price-h')?.focus() }}>Skip to the story</a>
       <Header f={f} open={open} />
-      {lost && <div className="story-note" role="status"><p>{other ? `${other.target} is outside the nine deals told as stories. Newport is shown instead.` : 'The deal in this link is not in the study. Newport is shown instead.'}</p>{other && <a className="act" href={`/deals/${other.id}`}>See {other.target}</a>}<button type="button" className="act" onClick={() => setRead(wanted)}>Close</button></div>}
+      {lost && <div className="story-note" role="status"><p>{other ? `${other.target} is outside the nine deals told as stories. Newport is shown instead.` : 'The deal in this link is not available. Newport is shown instead.'}</p>{other && <a className="act" href={`/deals/${other.id}`}>See {other.target}</a>}<button type="button" className="act" onClick={() => setRead(wanted)}>Close</button></div>}
       <main id="content" data-deal={f.d.id} data-grid={rows ? 'ready' : held.gridFailed ? 'failed' : 'waiting'}>
         <Story key={f.d.id} scenes={SCENES} f={f} study={study} rows={rows} fault={held.gridFailed ? fault : null} open={open} after={<After f={f} study={study} open={open} follow={follow} />} />
       </main>

@@ -1,8 +1,8 @@
 /* One company becomes nine. The price strip of the featured deal folds into its own row, then the same
-   nine rows are read three ways: the plan, the original financing, and the price beside the estimate. */
+   nine rows are read three ways: the plan, the planned financing, and the price beside the estimate. */
 import type { Deal } from '../../types'
 import { type Frame, tw } from '../engine'
-import { cap, list, money, moneyLong, poss, signed, TEST, TESTS, word } from '../facts'
+import { cap, list, money, moneyLong, signed, TEST, TESTS, word } from '../facts'
 import { opening } from '../geometry'
 import type { Box, Ctx, Scene, Words } from '../types'
 import { wrap } from './c-kit'
@@ -110,7 +110,7 @@ function frame(c: Ctx, read: Read): Frame {
     return out
   }
 
-  /* reading 3: the price paid as each deal's own strip, cut where the estimate falls */
+  /* reading 3: the agreed price as each deal's own strip, cut where the estimate falls */
   const sets = [
     { ds: study.above.toSorted((a, b) => ratio(a)! - ratio(b)!), t: `${cap(word(study.above.length))} above the estimated maximum` },
     { ds: study.within, t: `${cap(word(study.within.length))} within` },
@@ -123,9 +123,9 @@ function frame(c: Ctx, read: Read): Frame {
   const L = (stacked ? D.w - 4 : g.plotR - g.plotL - paidW - estW - 16) / ext
   const ns3 = stacked ? Math.max(13, Math.min(c.W > 600 ? 17 : 15, unit * 0.3)) : Math.min(ns, unit * 0.34)
   if (!stacked) {
-    out.set('h-paid', { k: 'text', x: g.plotR - estW, y: D.y + 12, s: 13, t: 'Price paid', a: 'end', fill: 'pale', wt: 600, win: [0.7, 0.95] })
+    out.set('h-paid', { k: 'text', x: g.plotR - estW, y: D.y + 12, s: 13, t: 'Agreed price', a: 'end', fill: 'pale', wt: 600, win: [0.7, 0.95] })
     out.set('h-est', { k: 'text', x: g.plotR, y: D.y + 12, s: 13, t: 'Estimated maximum', a: 'end', fill: 'pale', wt: 600, win: [0.7, 0.95] })
-    if (tw('Each price paid, drawn to one length', 13, { wt: 600 }) < g.plotR - estW - paidW - g.plotL) out.set('h-strip', { k: 'text', x: g.plotL, y: D.y + 12, s: 13, t: 'Each price paid, drawn to one length', fill: 'pale', wt: 600, win: [0.7, 0.95] })
+    if (tw('Each agreed price, drawn to one length', 13, { wt: 600 }) < g.plotR - estW - paidW - g.plotL) out.set('h-strip', { k: 'text', x: g.plotL, y: D.y + 12, s: 13, t: 'Each agreed price, drawn to one length', fill: 'pale', wt: 600, win: [0.7, 0.95] })
   }
   let y = D.y + lane, n = 0
   sets.forEach((set, k) => {
@@ -142,7 +142,7 @@ function frame(c: Ctx, read: Read): Frame {
       if (two) out.set(me ? `by-${d.id}` : `sortedBy-${d.id}`, { k: 'text', x: D.x, y: base + ns3, s: Math.max(12, ns3 - 3), t: d.acquirer, fill: me ? 'white' : 'pale', win: me ? [0.3, 0.68] : [0.66, 0.9], out: [0, 0.25] })
       strip(out, d, me, sx, sy, L, h, 'full', me ? [0.3, 0.68] : [0.15 + n * 0.02, 0.72 + n * 0.02])
       const est = e === null ? 'Uncertain' : about(e)
-      if (stacked) out.set(`est-${d.id}`, { k: 'text', x: D.x + D.w, y: base, s: ns3, t: e === null ? 'Uncertain' : `Paid ${money(d.price, 0)}, about ${money(e, 0)}`, a: 'end', fill: me ? 'white' : 'pale', wt: me ? 700 : 500, tab: true, win: [0.8, 1] })
+      if (stacked) out.set(`est-${d.id}`, { k: 'text', x: D.x + D.w, y: base, s: ns3, t: e === null ? 'Uncertain' : `Agreed ${money(d.price, 0)}, about ${money(e, 0)}`, a: 'end', fill: me ? 'white' : 'pale', wt: me ? 700 : 500, tab: true, win: [0.8, 1] })
       else {
         out.set(`paid-${d.id}`, { k: 'text', x: g.plotR - estW, y: y + unit / 2 + vs * 0.36, s: vs, t: money(d.price), a: 'end', fill: me ? 'white' : 'pale', wt: me ? 750 : 500, tab: true, win: [0.78, 1] })
         out.set(`est-${d.id}`, { k: 'text', x: g.plotR, y: y + unit / 2 + vs * 0.36, s: vs, t: est, a: 'end', fill: 'white', wt: me ? 750 : 600, tab: true, win: [0.78, 1] })
@@ -153,11 +153,11 @@ function frame(c: Ctx, read: Read): Frame {
   return out
 }
 
-const READINGS = ['What the plans promised', 'How the financing fared', 'Could another mix support it?']
+const READINGS = ['How the plans looked', 'How the financing fared', 'Could a different mix help?']
 function nav({ go, open }: Words, at: number) {
   return (
     <div className="c-readings">
-      <div role="group" aria-label="Three readings of the nine deals">
+      <div role="group" aria-label="Three comparisons of the nine deals">
         {READINGS.map((t, i) => <button key={t} type="button" aria-pressed={i === at} onClick={() => go(`comparison-${i + 1}`)}>{t}</button>)}
       </div>
       <button type="button" className="more" onClick={() => open('compare')}>Compare deals</button>
@@ -169,9 +169,9 @@ function lines({ f, study }: Words) {
   const lenient = study.lenient.map((d) => d.target)
   const mine = study.deals.find((d) => d.id === f.d.id)!
   return [
-    `${cap(word(study.gains))} plans suggested gains. With the original financing, ${every ? 'no deal met all the study\u2019s risk limits' : `${word(n - study.crossed)} met all the study\u2019s risk limits`}.`,
-    `${every ? `All ${word(n)}` : cap(word(study.crossed))} crossed at least one of the study\u2019s usual limits. ${lenient.length ? `Under looser limits, only ${list(lenient)} met every one.` : 'None met every one even under looser limits.'}`,
-    `Even with a different financing mix, ${word(study.above.length)} prices stood above the estimated maximum. ${mine.paid.reference === 'above' ? `${poss(f.d.target)} was one of them.` : mine.paid.reference === 'within' ? `${poss(f.d.target)} was within it.` : `For ${f.d.target} the answer is uncertain.`}`,
+    `${cap(word(study.gains))} plans suggested gains. With the planned financing, ${every ? 'no deal met all the risk limits' : `${word(n - study.crossed)} met all the risk limits`}.`,
+    `${every ? `All ${word(n)}` : cap(word(study.crossed))} deals crossed at least one Reference limit. ${lenient.length ? `Under the Lenient limits, only ${list(lenient)} met every limit.` : 'No deal met every limit, even under the Lenient set.'}`,
+    `Even with a different financing mix, ${word(study.above.length)} prices stood above the estimated maximum. ${mine.paid.reference === 'above' ? `The price for ${f.d.target} was above the estimate.` : mine.paid.reference === 'within' ? `The price for ${f.d.target} was within the estimate.` : `For ${f.d.target} the answer is uncertain.`}`,
   ]
 }
 
@@ -186,6 +186,6 @@ export const scene: Scene = {
   ]),
   describe: ({ f, study }) => {
     const by = study.deals.toSorted((a, b) => b.base.planned - a.base.planned)
-    return `Nine deals. Change for the buyer\u2019s shareholders on plan: ${by.map((d) => `${d.target} ${signed(d.base.planned)}`).join(', ')}. Tests crossed with original financing: ${by.map((d) => `${d.target}, ${list(d.base.broken.reference.map((t) => TEST[t].short))}`).join('; ')}. Price paid beside the estimated maximum: ${by.map((d) => { const e = estimate(d); return `${d.target} paid ${moneyLong(d.price)}, ${e === null ? 'uncertain' : `estimate ${about(e)}`}` }).join('; ')}. The featured deal is ${f.d.target}.`
+    return `Nine deals. Change for the buyer\u2019s shareholders on plan: ${by.map((d) => `${d.target} ${signed(d.base.planned)}`).join(', ')}. Limits crossed with planned financing: ${by.map((d) => `${d.target}, ${list(d.base.broken.reference.map((t) => TEST[t].short))}`).join('; ')}. Agreed price beside the estimated maximum: ${by.map((d) => { const e = estimate(d); return `${d.target}, ${moneyLong(d.price)}, ${e === null ? 'uncertain' : `estimate ${about(e)}`}` }).join('; ')}. The featured deal is ${f.d.target}.`
   },
 }

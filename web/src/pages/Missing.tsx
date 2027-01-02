@@ -6,8 +6,8 @@ export function Missing() {
   return (
     <>
       <div className="vd-sky">
-        <h1>Nothing is at this address</h1>
-        <div className="vd-answer"><p>The page may have moved. The story, the nine deals and the evidence are all still here.</p></div>
+        <h1>Page not found</h1>
+        <div className="vd-answer"><p>The page may have moved. The story, the nine deals and the sources are still available.</p></div>
       </div>
       <div className="vd-lost">
         <span aria-hidden className="p-price" />

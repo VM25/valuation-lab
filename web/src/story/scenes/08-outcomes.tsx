@@ -79,12 +79,12 @@ export const chanceSentence = (f: Facts) =>
 export const scene: Scene = {
   id: 'outcomes', chapter: 'Risk',
   beats: () => [{ id: 'outcomes', travel: 1.05, hold: 0.6, frame, ratio: 1 }],
-  question: () => 'What could go wrong?',
+  question: () => 'How could the deal go wrong?',
   place: (v) => ({ head: { x: v.m, y: v.top + Math.max(18, v.H * 0.03), w: v.W * 0.54 } }),
   pieces: ({ f, s, open }) => [
     { slot: 'head', node: <p>{chanceSentence(f)}</p> },
     { slot: 'head', node: <p className="note">Each bar averages 5% of possible outcomes, worst at the top. {groupSentence(f, s.outcome)}</p> },
-    { slot: 'foot', controls: true, node: <button type="button" className="more" onClick={() => open('outcomes', String(s.outcome))}>Inspect outcomes</button> },
+    { slot: 'foot', controls: true, node: <button type="button" className="more" onClick={() => open('outcomes', String(s.outcome))}>See all outcomes</button> },
   ],
   onHit: (value) => { const i = Number(value.replace('row-', '')); if (value.startsWith('row-')) store.set({ outcome: i }, { ms: 240 }) },
   describe: ({ f }) => `Twenty horizontal bars, each the average change in shareholder value for one twentieth of the possible outcomes, from ${signed(f.groups[0]!)} to ${signed(f.groups[19]!)}. The plan was ${signed(f.plan)}. Chance of losing value ${pct(f.loss)}.`,

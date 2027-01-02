@@ -18,9 +18,9 @@ export function Compare({ f, study, follow }: PanelProps) {
   return (
     <>
       <h2>The {word(study.deals.length)} deals side by side</h2>
-      <p>Each change is what the buyer&#x2019;s original shareholders would gain or lose on plan, compared with not doing the deal. The risk limits are the study&#x2019;s usual set, chosen for comparison. Press a column name to sort.</p>
+      <p>Each change is the gain or loss on plan for the buyer&#x2019;s original shareholders, compared with no deal. The risk limits are the Reference set, chosen for comparison. Column names change the order.</p>
       <table className="c-compare" role="table">
-        <thead role="rowgroup"><tr role="row">{head('name', 'Deal')}{head('plan', 'On plan')}{head('crossed', 'Original financing crossed')}{head('estimate', 'Price and estimated maximum')}</tr></thead>
+        <thead role="rowgroup"><tr role="row">{head('name', 'Deal')}{head('plan', 'On plan')}{head('crossed', 'Planned financing crossed')}{head('estimate', 'Price and estimated maximum')}</tr></thead>
         <tbody role="rowgroup">
           {rows.map((d) => {
             const here = d.id === f.d.id, e = estimateOf(d)
@@ -28,17 +28,17 @@ export function Compare({ f, study, follow }: PanelProps) {
               <tr key={d.id} role="row" aria-current={here ? 'true' : undefined}>
                 <th scope="row" role="rowheader">
                   {d.target}<span>{d.acquirer}</span>
-                  {here ? <em>You are reading this deal</em> : <button type="button" className="more" onClick={() => follow(d.id)}>Follow this deal<span className="sr">: {d.target}</span></button>}
+                  {here ? <em>Shown now</em> : <button type="button" className="more" onClick={() => follow(d.id)}>Follow this deal<span className="sr">: {d.target}</span></button>}
                 </th>
                 <td role="cell" data-label="On plan">{signed(d.base.planned)}</td>
-                <td role="cell" data-label="Crossed">{crossedWords(d)}{d.base.state.lenient === 'within' && <span>None under the looser limits</span>}</td>
+                <td role="cell" data-label="Crossed">{crossedWords(d)}{d.base.state.lenient === 'within' && <span>No limit crossed under the Lenient set</span>}</td>
                 <td role="cell" data-label="Price">{money(d.price)} paid{e !== null && <span>{about(e)} estimated</span>}<span>{versus(d)}</span></td>
               </tr>
             )
           })}
         </tbody>
       </table>
-      <p className="note">An estimated maximum allows the financing mix to change. The gap between it and the price paid is a difference between two prices, not money lost.</p>
+      <p className="note">An estimated maximum allows the financing mix to change. The gap between the estimated maximum and the agreed price is a difference between two prices, not money lost.</p>
     </>
   )
 }

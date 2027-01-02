@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { day, fiscalYear, laterOutcome, MEASURE_NAME, MEASURES, readingText, word } from '../facts'
+import { day, fiscalYear, laterOutcome, MEASURE_NAME, MEASURES, readingText, splitWords, word } from '../facts'
 import type { PanelProps } from '.'
 
-const SAID = { inside: 'Inside the expected range', higher: 'Outside, higher than expected', lower: 'Outside, lower than expected', missing: 'Unavailable' }
+const SAID = { inside: 'Within the expected range', higher: 'Outside, higher than expected', lower: 'Outside, lower than expected', missing: 'Unavailable' }
 const MEANS = {
   revenue: 'Sales for the fiscal year, in millions of dollars.',
   margin: 'EBITDA is earnings before interest, taxes, depreciation and amortisation. The margin is the part of each dollar of sales left as EBITDA.',
@@ -18,14 +18,14 @@ export function LaterResults({ f, study, details, arg }: PanelProps) {
   return (
     <>
       <h2>Reported results</h2>
-      <p>What each combined company later reported, beside the figure expected before closing. Only full years after the deal are counted.</p>
+      <p>Later reported results for each combined company, beside the figures expected before closing. Only full years after the deal are counted.</p>
       {study.later.length > 0 && (
-        <p className="lead">{study.inside} of {study.later.length} readings in the study fell inside ranges built to hold 90% of outcomes. Ranges that reliable would hold about {study.expectedInside}. The count does not say which readings should have landed inside.</p>
+        <p className="lead">Of {study.later.length} comparisons, {splitWords(study.later)}. The ranges were designed to cover 90% of outcomes, or about {study.expectedInside} of the {study.later.length - study.missing} available results.</p>
       )}
       <label className="c-sort">Deal <select value={id} onChange={(e) => setId(e.target.value)}>{study.deals.map((d) => <option key={d.id} value={d.id}>{d.acquirer} buys {d.target}</option>)}</select></label>
       {!detail ? <p role="status">The later results for {deal.target} have not loaded.</p> : (
         <>
-          <p>For {deal.acquirer}, {word(rows.filter((r) => r.inside).length)} of {word(rows.length)} full-year readings fell inside.</p>
+          <p>{rows.length ? `Of the ${word(rows.length)} full-year comparisons for ${deal.acquirer}, ${splitWords(rows, word)}.` : `No full-year results are available for ${deal.acquirer}.`}</p>
           <div className="scroll">
             <table>
               <caption>{deal.acquirer} and {deal.target} combined</caption>
@@ -46,7 +46,7 @@ export function LaterResults({ f, study, details, arg }: PanelProps) {
       )}
       <h3>The four measures</h3>
       <dl>{MEASURES.map((m) => <div key={m}><dt>{MEASURE_NAME[m]}</dt><dd>{MEANS[m]}</dd></div>)}</dl>
-      <p className="note">An expected figure is a single estimate. The export records whether a result fell inside its range but not where the range ended, so no range is drawn. A later margin or debt figure says nothing by itself about what shareholders gained.</p>
+      <p className="note">An expected figure is a single estimate. Each result is marked within or outside the expected range, but the ends of the range are not available, so no range is drawn. A later margin or debt figure alone does not show a gain or loss for shareholders.</p>
     </>
   )
 }

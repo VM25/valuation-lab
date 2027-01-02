@@ -46,13 +46,13 @@ function amount(c: Ctx, out: Frame, s: { x: number; y: number }) {
   const unitSize = c.stacked ? Math.max(22, size * 0.4) : g.unitSize * k
   const unitBase = s.y - (c.stacked ? 18 : 22 + inkOf(g.figure, size, { f: 'd' }).down)
   const base = c.stacked ? unitBase - unitSize * 1.12 : unitBase
-  out.set('paidLabel', { k: 'text', x: s.x, y: base - up * size - 18, t: 'Price actually paid', s: label, wt: 700, win: [0.5, 0.85] })
+  out.set('paidLabel', { k: 'text', x: s.x, y: base - up * size - 18, t: 'Agreed price', s: label, wt: 700, win: [0.5, 0.85] })
   out.set('priceFigure', { k: 'text', f: 'd', x: s.x, y: base, s: size, t: g.figure, wt: 760, win: [0.55, 0.92] })
   out.set('priceUnit', { k: 'text', f: 'd', x: c.stacked ? s.x : s.x + tw(g.figure, size, { f: 'd', wt: 760 }) + 0.14 * size, y: unitBase, s: unitSize, t: g.unit, wt: 740, win: [0.55, 0.92], out: [0, 0.07] })
 }
 /** and the same amount drawn down into one line above the strip */
 function paidLine(c: Ctx, out: Frame, s: { x: number; y: number }) {
-  const size = c.stacked ? 15 : 21, y = s.y - 14, name = 'Price actually paid', figure = opening(c).figure
+  const size = c.stacked ? 15 : 21, y = s.y - 14, name = 'Agreed price', figure = opening(c).figure
   const fx = s.x + tw(name, size, { wt: 700 }) + tw(' \u00b7 ', size, { wt: 700 }), face = { f: 'd' as const, wt: 760 }
   out.set('paidLabel', { k: 'text', x: s.x, y, t: name, s: size, wt: 700, win: [0.36, 0.52] })
   out.set('paidDot', { k: 'text', x: fx - tw('\u00b7 ', size, { wt: 700 }), y, t: '\u00b7', s: size, wt: 700, win: [0.52, 0.62] })
@@ -130,20 +130,20 @@ export function answerWords(f: Facts) {
   const kind = caseOf(f)
   if (kind === 'uncertain')
     return f.estimatedQuote
-      ? `The study could not say how ${money(f.price)} compares with the most ${f.buyer} could afford under its limits.`
-      : `The study could not settle a maximum price for this purchase under its limits.`
+      ? `The estimates do not settle whether ${money(f.price)} was within the highest price ${f.buyer} could afford.`
+      : `No maximum price within the limits could be settled for this purchase.`
   const how = mixMatters(f) ? ' with a different financing mix' : ''
-  return `Under the study\u2019s limits, ${f.buyer} could have paid about ${moneyLong(f.maximum!, 0)}${how}.`
+  return `Within the risk limits, ${f.buyer} could have paid about ${moneyLong(f.maximum!, 0)}${how}.`
 }
 export const setupWords = (f: Facts) =>
-  `This is what ${f.buyer} paid for ${f.d.target}. Next, the study\u2019s estimate of the most it could afford to pay under its risk limits.`
+  `The strip shows the agreed price for ${f.d.target}. Next comes the highest price estimated to stay within the risk limits.`
 export function afterWords(f: Facts) {
   const kind = caseOf(f)
-  if (kind === 'above') return `${f.buyer} paid about ${moneyLong(f.gap!, 0)} more than that estimate. The ${money(f.gap!, 0)} is the difference between two prices. It does not measure money lost.`
-  if (kind === 'within') return `${f.buyer} paid about ${moneyLong(-f.gap!, 0)} less than that estimate. The outline shows the difference. It is not a price the seller was offered.`
+  if (kind === 'above') return `The agreed price was about ${moneyLong(f.gap!, 0)} more than the estimate. The ${money(f.gap!, 0)} is the difference between two prices, not a measure of money lost.`
+  if (kind === 'within') return `The agreed price was about ${moneyLong(-f.gap!, 0)} less than the estimate. The outline shows the difference, not an offer made to the seller.`
   return f.estimatedQuote
-    ? `Some of the price could be paid in new shares, and ${poss(f.buyer)} share price before the announcement had to be estimated. A different estimate could change the answer, so no cut is drawn.`
-    : 'The estimate sits too close to the price paid to call.'
+    ? `Part of the price could be paid in new shares, and ${poss(f.buyer)} share price before the announcement had to be estimated. A different estimate could change the answer, so no cut is drawn.`
+    : 'The estimate sits too close to the agreed price to call.'
 }
 function More({ f, open, go }: Words) {
   const s = useStory()
@@ -153,11 +153,11 @@ function More({ f, open, go }: Words) {
   return (
     <>
       {kind !== 'uncertain' && mix && (
-        <p className="note">The estimate uses {usedMix(mix)}.{f.ownMaximum === null ? '' : mixMatters(f) ? ` With the original mix it is about ${money(f.ownMaximum, 0)}.` : ' The original mix gives about the same figure.'}</p>
+        <p className="note">The estimate uses {usedMix(mix)}.{f.ownMaximum === null ? '' : mixMatters(f) ? ` With the planned mix, the estimate is about ${money(f.ownMaximum, 0)}.` : ' The planned mix gives about the same figure.'}</p>
       )}
       <div className="acts">
-        <button type="button" className="more" onClick={() => open('maximum')}>{kind === 'uncertain' ? 'Why is it uncertain?' : `How was ${money(f.maximum!, 0)} found?`}</button>
-        {tested && <button type="button" className="more" onClick={() => { store.set({ peek: null }, { ms: 0 }); go('price-test') }}>Return to my test at {money(tested.price, tested.multiple === 1 ? 1 : 0)}</button>}
+        <button type="button" className="more" onClick={() => open('maximum')}>{kind === 'uncertain' ? 'Why is the estimate uncertain?' : `How was ${money(f.maximum!, 0)} found?`}</button>
+        {tested && <button type="button" className="more" onClick={() => { store.set({ peek: null }, { ms: 0 }); go('price-test') }}>Return to the price of {money(tested.price, tested.multiple === 1 ? 1 : 0)}</button>}
       </div>
     </>
   )
@@ -169,7 +169,7 @@ export const scene: Scene = {
     { id: 'maximum-1', travel: 0.9, hold: 0.25, frame: restored, ratio: 0.8 },
     { id: 'maximum-2', travel: 1, hold: 0.7, frame: cutFrame, ratio: 1.05 },
   ],
-  question: () => 'What was the estimated maximum price?',
+  question: () => 'How high was the estimated maximum?',
   small: true,
   place: (v) => ({
     head: { x: v.m, y: v.top + Math.max(18, v.H * 0.03), w: Math.min(820, v.W * 0.6) },
@@ -183,8 +183,8 @@ export const scene: Scene = {
   ],
   describe: ({ f }) => {
     const kind = caseOf(f)
-    if (kind === 'uncertain') return `A strip stands for the price paid, ${money(f.price)}. It is left whole: the estimate is uncertain.`
-    if (kind === 'within') return `A strip stands for the price paid, ${money(f.price)}. An outline extends it to the estimated maximum of about ${money(f.maximum!, 0)}.`
-    return `A strip stands for the price paid, ${money(f.price)}. It is cut at the estimated maximum of about ${money(f.maximum!, 0)} and the end, ${pct((f.gap! / f.price) * 100)} of the price, comes away.`
+    if (kind === 'uncertain') return `A strip stands for the agreed price, ${money(f.price)}. The strip is left whole: the estimate is uncertain.`
+    if (kind === 'within') return `A strip stands for the agreed price, ${money(f.price)}. An outline extends the strip to the estimated maximum of about ${money(f.maximum!, 0)}.`
+    return `A strip stands for the agreed price, ${money(f.price)}. The strip is cut at the estimated maximum of about ${money(f.maximum!, 0)} and the end, ${pct((f.gap! / f.price) * 100)} of the price, comes away.`
   },
 }

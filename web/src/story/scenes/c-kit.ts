@@ -31,4 +31,4 @@ export const READING_PAINT = {
   lower: { fill: 'ice', stroke: undefined, dash: undefined },
   missing: { fill: 'none', stroke: 'line', dash: '4 3' },
 } as const
-export const READING_NAME: Record<LaterOutcome, string> = { inside: 'Inside the range', higher: 'Outside, higher', lower: 'Outside, lower', missing: 'Unavailable' }
+export const READING_NAME: Record<LaterOutcome, string> = { inside: 'Within the range', higher: 'Outside, higher', lower: 'Outside, lower', missing: 'Unavailable' }

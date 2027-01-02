@@ -123,27 +123,27 @@ function Shortage({ buyer }: { buyer: string }) {
   const [on, set] = useState(false)
   return (
     <>
-      <button type="button" className="more" aria-expanded={on} onClick={() => set(!on)}>What is a cash shortage?</button>
-      {on && <p className="note define">A cash shortage means {poss(buyer)} cash falls below 2% of sales, even after drawing on its credit line.</p>}
+      <button type="button" className="more" aria-expanded={on} onClick={() => set(!on)}>Cash shortage explained</button>
+      {on && <p className="note define">A cash shortage means {poss(buyer)} cash falls below 2% of sales, even after drawing on the credit line.</p>}
     </>
   )
 }
 
 export function limitsSentence(f: Facts) {
   const t = crossedOf(f)
-  if (!t.length) return 'The original financing crossed none of the limits.'
+  if (!t.length) return 'The planned financing stayed within every limit.'
   const plain = t.map((x) => TEST[x].plain)
-  return `The original financing crossed ${word(t.length)} ${t.length === 1 ? 'limit' : 'limits'}. ${cap(list(plain))}.`
+  return `The planned financing crossed ${word(t.length)} ${t.length === 1 ? 'limit' : 'limits'}. ${cap(list(plain))}.`
 }
 /** what keeps a reader from confusing the chance of loss with the size of a bad loss */
 export function limitsAside(f: Facts) {
   const L = limits, t = crossedOf(f)
   if (!L) return ''
   const chance = `The ${pct(f.loss)} chance of losing value`
-  if (t.includes('downside') && !t.includes('loss')) return `${chance} was ${L.loss - f.loss < 2 ? 'just under' : 'within'} the ${pct(L.loss, 0)} limit. The size of the worst losses was a different test.`
-  if (t.includes('downside') && t.includes('loss')) return 'How likely a loss was and how large the worst losses were are separate tests. Both were over their limits.'
-  if (t.includes('loss')) return `The worst losses stayed within their limit. The ${pct(f.loss)} chance of any loss did not.`
-  return `${chance} was within the ${pct(L.loss, 0)} limit, and so were the worst losses. The trouble was elsewhere.`
+  if (t.includes('downside') && !t.includes('loss')) return `${chance} was ${L.loss - f.loss < 2 ? 'just under' : 'within'} the ${pct(L.loss, 0)} limit. The size of the worst losses had a separate limit.`
+  if (t.includes('downside') && t.includes('loss')) return 'The chance of a loss and the size of the worst losses have separate limits. The planned financing crossed both limits.'
+  if (t.includes('loss')) return `The worst losses stayed within the limit. The ${pct(f.loss)} chance of any loss did not.`
+  return `${chance} was within the ${pct(L.loss, 0)} limit, and so were the worst losses. Other limits were crossed.`
 }
 
 export const scene: Scene = {
@@ -157,12 +157,12 @@ export const scene: Scene = {
   }),
   pieces: ({ f, open }) => [
     { slot: 'head', node: <p>{limitsSentence(f)}</p> },
-    { slot: 'note', node: <p className="note">{limitsAside(f)} These limits were chosen for this study.</p> },
+    { slot: 'note', node: <p className="note">{limitsAside(f)} The limits were chosen to compare the nine deals.</p> },
     {
       slot: 'note', controls: true,
       node: (
         <div className="acts">
-          <button type="button" className="more" onClick={() => open('tests')}>See all risk tests</button>
+          <button type="button" className="more" onClick={() => open('tests')}>See all six risk limits</button>
           {crossedOf(f).includes('cash') && <Shortage buyer={f.buyer} />}
         </div>
       ),

@@ -5,8 +5,6 @@ import { Sky } from './Sky'
 import type { Facts } from './story/facts'
 import type { PanelId } from './story/types'
 
-const CODE = 'https://github.com/VM25/valuation-lab'
-
 export function Header({ f, open }: { f?: Facts; open?: (id: PanelId) => void }) {
   const menu = useId()
   const shut = () => document.getElementById(menu)?.hidePopover()
@@ -37,8 +35,7 @@ export function Header({ f, open }: { f?: Facts; open?: (id: PanelId) => void })
           {open && <li><button type="button" onClick={pick('compare')}>Compare the deals</button></li>}
           {open && <li><button type="button" onClick={pick('sources')}>Assumptions and sources</button></li>}
           {!open && <li><Link to="/assumptions" onClick={shut}>Assumptions and sources</Link></li>}
-          <li><Link to={f ? `/lab?deal=${f.d.id}` : '/lab'} onClick={shut}>Transaction lab</Link></li>
-          <li><a href={CODE} target="_blank" rel="noreferrer" onClick={shut}>Code and figures on GitHub</a></li>
+          <li><Link to={f ? `/price?deal=${f.d.id}` : '/price'} onClick={shut}>Price and payment</Link></li>
         </ul>
       </div>
     </header>

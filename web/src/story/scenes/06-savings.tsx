@@ -11,8 +11,8 @@ export function story(f: Facts) {
   const lead = f.savings.findIndex((v, i) => v >= f.costs[i]!)
   const first = lead === 0 ? 'Savings were larger than the cost of joining from year one.'
     : lead === 1 ? 'Joining the businesses cost money first.'
-    : lead < 0 ? 'Joining the businesses cost more than it saved in all five years.'
-    : `For the first ${word(lead)} years, joining the businesses cost more than it saved.`
+    : lead < 0 ? 'Joining the businesses cost more than the savings in all five years.'
+    : `For the first ${word(lead)} years, joining the businesses cost more than the savings.`
   return { peak, from, first, plateau: `By year ${word(from + 1)} the plan expected ${said(peak)} a year in savings.` }
 }
 

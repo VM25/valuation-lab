@@ -25,11 +25,11 @@ export function story(f: Facts) {
   const what = toCash ? 'more cash than debt' : 'more debt than cash'
   return {
     at: first, big: `Year ${first + 1}`, small: what,
-    say: again < 0 ? `The plan showed ${what} by year ${word(first + 1)}.` : `The plan showed ${what} in year ${word(first + 1)}, and that changed again in year ${word(again + 1)}.`,
+    say: again < 0 ? `The plan showed ${what} by year ${word(first + 1)}.` : `The plan showed ${what} in year ${word(first + 1)}, then changed again in year ${word(again + 1)}.`,
   }
 }
 const caveat = (f: Facts) =>
-  f.sources.debt < 0.05 ? `${f.buyer} borrowed nothing here: these are existing debts and cash.`
+  f.sources.debt < 0.05 ? `The plan included no new borrowing. The debt and cash shown already existed.`
   : f.netDebt.some((v) => v < 0) ? 'Net cash does not mean every loan was repaid.' : ''
 
 function geometry(c: Ctx) {
@@ -107,7 +107,7 @@ function frame(c: Ctx): Frame {
     const fig = money(f.sources.debt), s = lab * 1.35, sx = m + lab * 1.5
     out.set(SYMBOL_NAME.debt, { ...symbol('debt', m, topY - s * 0.72, lab * 1.1), win: [0.12, 0.5] })
     out.set('srcFig-debt', words(sx, topY, s, fig, { f: 'd', wt: 760, win: [0.12, 0.5] }))
-    out.set('carryTail', words(sx + tw(fig, s, { f: 'd', wt: 760 }) + 7, topY, lab, 'borrowed at closing', { wt: 550, win: [0.62, 0.9] }))
+    out.set('carryTail', words(sx + tw(fig, s, { f: 'd', wt: 760 }) + 7, topY, lab, 'planned borrowing', { wt: 550, win: [0.62, 0.9] }))
   }
   if (c.stacked) out.set('planTag', words(g.box.x + g.box.w, topY, lab, 'Five-year plan', { a: 'end', wt: 700, fill: 'pale', win: [0.6, 0.85] }))
   else {
@@ -123,7 +123,7 @@ const reading = (f: Facts, i: number) => `Year ${i + 1}: combined business, ${he
 export const scene: Scene = {
   id: 'debt', chapter: 'Financing',
   beats: () => [{ id: 'debt', travel: 1.1, hold: 0.7, frame, ratio: 0.95 }],
-  question: () => 'What happened to the buyer’s debt?',
+  question: () => 'How would the buyer’s debt change?',
   place: (v) => {
     const y = v.top + Math.max(16, v.H * 0.026)
     return { head: { x: v.m, y, w: v.W * 0.54 }, foot: { x: v.W - v.m - v.W * 0.34, y: y + 6, w: v.W * 0.34, right: true } }

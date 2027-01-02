@@ -75,7 +75,7 @@ const opposed = (a: Chord, b: Chord) => apart(a.ground, b.ground) > 62
 
 /** Supporting pages hold one still light, turned low. Risk is also written there in small words, so it is paler. */
 const low = (c: Chord): Chord => settle({ ...c, flag: '#FFD08A', glow: between(c.ground, c.glow, 0.7) }, true)
-const PAGES: [RegExp, Chord][] = [[/^\/findings/, low(leaf(86, 4))], [/^\/lab/, low(teal(84, 6))], [/^\/deals\/./, low(shore(84, 4))], [/^\/assumptions/, low(teal(16, 4))]]
+const PAGES: [RegExp, Chord][] = [[/^\/findings/, low(leaf(86, 4))], [/^\/price/, low(teal(84, 6))], [/^\/deals\/./, low(shore(84, 4))], [/^\/assumptions/, low(teal(16, 4))]]
 export const START = PLACES.price as Chord
 export const pageChord = (path: string) => PAGES.find(([p]) => p.test(path))?.[1] ?? low(sea(84, 6))
 

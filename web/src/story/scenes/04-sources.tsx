@@ -3,6 +3,7 @@ import { type Facts, SOURCES, SOURCE_NAME, type Source, list, money, moneyLong, 
 import { store } from '../store'
 import { SYMBOL_NAME, symbol } from '../symbols'
 import type { Ctx, Scene } from '../types'
+import { REPORTED } from '../../words'
 import { field, inside, label, room, said, words } from './a-lib'
 import './a.css'
 
@@ -75,7 +76,7 @@ function frame(c: Ctx): Frame {
   out.set('field', { ...field(c, yP + h + (yF - yP - h) / 2), win: [0.1, 0.52] })
   /* the strip and its words travel together, and are at rest before the new words arrive */
   const move = { win: [0.1, 0.52] as [number, number] }
-  out.set('totalName2', words(m, yP - 12, lab, a.full ? 'Full closing cost' : 'Purchase only', { wt: 650, out: [0, 0.08], ...move }))
+  out.set('totalName2', words(m, yP - 12, lab, a.full ? 'Planned closing cost' : 'Purchase only', { wt: 650, out: [0, 0.08], ...move }))
   out.set('total', words(m + wide, yP - 12, ts, money(a.total), { f: 'd', wt: 760, a: 'end', ...move }))
   const pw = f.uses.price * scale, rw = a.full ? f.uses.redemption * scale : 0, fw = a.full ? f.uses.fees * scale : 0
   out.set('purchase', { k: 'rect', x: m, y: yP, w: pw, h, fill: 'white', ...move })
@@ -109,52 +110,52 @@ function frame(c: Ctx): Frame {
   return out
 }
 
-const NOUN: Record<Source, (v: string) => string> = { cash: (v) => `${v} in cash`, debt: (v) => `${v} borrowed`, stock: (v) => `${v} in new shares` }
+const NOUN: Record<Source, (v: string) => string> = { cash: (v) => `${v} in cash`, debt: (v) => `${v} of borrowing`, stock: (v) => `${v} in new shares` }
 function answer(f: Facts, basis: 'full' | 'purchase') {
   const a = amounts(f, basis), { value } = a
   const used = SOURCES.filter((k) => value[k] > 0.05).toSorted((x, y) => value[y] - value[x])
   if (!a.full) {
-    const how = used.map((k) => `about ${said(Number(value[k].toFixed(1)))} was ${k === 'debt' ? 'borrowed' : k === 'stock' ? 'new shares' : 'cash'} (${pct(f.d.mix[SOURCES.indexOf(k)]!)})`)
-    return used.length === 1 ? `Counting the price alone, all of it was ${used[0] === 'stock' ? 'new shares' : used[0] === 'debt' ? 'borrowed' : 'cash'}.` : `Of the price alone, ${list(how)}.`
+    const how = used.map((k) => `about ${said(Number(value[k].toFixed(1)))} ${k === 'debt' ? 'of borrowing' : k === 'stock' ? 'in new shares' : 'in cash'} (${pct(f.d.mix[SOURCES.indexOf(k)]!)})`)
+    return used.length === 1 ? `For the price alone, the plan used only ${used[0] === 'stock' ? 'new shares' : used[0] === 'debt' ? 'borrowing' : 'cash'}.` : `For the price alone, the plan used ${list(how)}.`
   }
   if (value.stock >= f.price - 0.05 && value.debt < 0.05)
-    return `${f.buyer} paid in new shares worth ${said(value.stock)}. Cash covered the ${said(value.cash)} in fees.`
+    return `${f.buyer} planned to pay in new shares worth ${said(value.stock)}, with ${said(value.cash)} in cash for fees.`
   if (value.stock < 0.05 && Math.abs(value.cash - f.uses.fees) < 0.05 && value.debt >= f.price - 0.05)
-    return `${f.buyer} borrowed ${said(value.debt)}, as much as the whole price. Cash covered the ${said(value.cash)} in fees.`
-  if (used.length === 2 && used[0] === 'debt' && used[1] === 'cash') return `${f.buyer} borrowed ${said(value.debt)}. It paid the remaining ${said(value.cash)} in cash.`
-  return `${f.buyer} used all three: ${NOUN[used[0]!](said(value[used[0]!]))}, ${NOUN[used[1]!](said(value[used[1]!]))} and ${NOUN[used[2]!](said(value[used[2]!]))}.`
+    return `The split between borrowing and cash was not disclosed. The estimate assumes borrowing of ${said(value.debt)}, the full price, and ${said(value.cash)} in cash for fees.`
+  if (used.length === 2 && used[0] === 'debt' && used[1] === 'cash') return `${f.buyer} planned to borrow up to ${said(value.debt)} and to pay the remaining ${said(value.cash)} in cash.`
+  return `${f.buyer} planned to use ${NOUN[used[0]!](said(value[used[0]!]))}, ${NOUN[used[1]!](said(value[used[1]!]))} and ${NOUN[used[2]!](said(value[used[2]!]))}.`
 }
 const rounding = (f: Facts) => {
   const sum = f.d.mix.reduce((a, v) => a + v, 0)
-  return Math.abs(sum - 100) > 0.05 ? ` The rounded shares add to ${pct(sum)}.` : ''
+  return Math.abs(sum - 100) > 0.05 ? ` The rounded proportions add to ${pct(sum)}.` : ''
 }
 
 export const scene: Scene = {
   id: 'sources', chapter: 'Financing',
   beats: () => [{ id: 'sources', travel: 1, hold: 0.55, frame, ratio: 1 }],
-  question: () => 'Where did the money come from?',
+  question: () => 'Where would the money come from?',
   place: (v) => {
     const y = v.top + Math.max(16, v.H * 0.026)
     return { head: { x: v.m, y, w: v.W * 0.6 }, aside: { x: v.W - v.m - v.W * 0.31, y: y + 62, w: v.W * 0.31, right: true }, foot: { x: v.W - v.m - v.W * 0.3, y: y + 6, w: v.W * 0.3, right: true } }
   },
   pieces: ({ f, s }) => [
     { slot: 'head', node: <p aria-live="polite">{answer(f, s.basis)}</p> },
-    ...(f.sources.stock > 0.05 ? [{ slot: 'aside', node: <p className="a-note">New shares give the sellers part of the combined business. {poss(f.buyer)} original shareholders kept {pct(f.det.ownership)}.</p> }] : []),
-    ...(f.d.closing.includes('cash') ? [{ slot: 'aside', node: <p className="a-note">On the study’s figures, closing left cash under its minimum of 2% of sales, even with the credit line. The deal closed: that minimum is the study’s own test.</p> }] : []),
+    ...(f.sources.stock > 0.05 ? [{ slot: 'aside', node: <p className="a-note">New shares give the sellers part ownership. As planned, {poss(f.buyer)} original shareholders would keep {pct(f.det.ownership)}.</p> }] : []),
+    ...(s.basis === 'full' ? [{ slot: 'aside', node: <p className="a-note">{REPORTED[f.d.id]?.short}</p> }] : []),
     {
       slot: 'foot', controls: true,
       node: (
         <>
-          <span className="pair" role="group" aria-label="What to count">
-            {(['full', 'purchase'] as const).map((b) => <button key={b} type="button" className="act" aria-pressed={s.basis === b} onClick={() => store.set({ basis: b })}>{b === 'full' ? 'Full closing cost' : 'Purchase only'}</button>)}
+          <span className="pair" role="group" aria-label="Costs to include">
+            {(['full', 'purchase'] as const).map((b) => <button key={b} type="button" className="act" aria-pressed={s.basis === b} onClick={() => store.set({ basis: b })}>{b === 'full' ? 'Planned closing cost' : 'Purchase only'}</button>)}
           </span>
         </>
       ),
     },
-    ...(s.basis === 'purchase' ? [{ slot: 'aside', node: <p className="a-note">Worked out from the published, rounded shares.{rounding(f)}</p> }] : []),
+    ...(s.basis === 'purchase' ? [{ slot: 'aside', node: <p className="a-note">Calculated from published, rounded proportions.{rounding(f)}</p> }] : []),
   ],
   describe: ({ f, s }) => {
     const a = amounts(f, s.basis)
-    return `Two strips of equal scale. ${a.full ? 'Full closing cost' : 'Purchase only'}, ${moneyLong(a.total)}. ${SOURCES.map((k) => `${SOURCE_NAME[k]} ${a.text(k)}`).join(', ')}.`
+    return `Two strips of equal scale. ${a.full ? 'Planned closing cost' : 'Purchase only'}, ${moneyLong(a.total)}. ${SOURCES.map((k) => `${SOURCE_NAME[k]} ${a.text(k)}`).join(', ')}.`
   },
 }

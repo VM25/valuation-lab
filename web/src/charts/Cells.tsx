@@ -61,7 +61,7 @@ export function CellKey({ view, actual }: { view: View; actual: boolean }) {
         ? (Object.keys(OUTCOME) as Outcome[]).map((o) => <li key={o}>{swatch(o)}{OUTCOME[o]}</li>)
         : BANDS[view].map((b) => <li key={b[2]}><i aria-hidden className={b[0]} />{view === 'loss' ? `Chance of loss ${b[2]}` : `Average ${b[2]}`}</li>)}
       {view !== 'limits' && <li>{swatch('unfunded')}{OUTCOME.unfunded}</li>}
-      {actual && <li><svg aria-hidden width="22" height="22" viewBox="-11 -11 22 22"><path d={mark(0, 0, 8)} fill="var(--on)" stroke="var(--ink)" strokeWidth="2.5" /></svg>Nearest to original terms</li>}
+      {actual && <li><svg aria-hidden width="22" height="22" viewBox="-11 -11 22 22"><path d={mark(0, 0, 8)} fill="var(--on)" stroke="var(--ink)" strokeWidth="2.5" /></svg>Nearest to planned terms</li>}
     </ul>
   )
 }
@@ -109,7 +109,7 @@ export function Cells(props: {
   return (
     <div ref={ref} className="vd-cells" data-at={props.at}>
       {width > 0 && (
-        <svg ref={svg} width={size} height={bottom + head + 4} role="radiogroup" aria-label="Ways to pay, in steps of ten percentage points. Arrow keys move between them." onKeyDown={move}>
+        <svg ref={svg} width={size} height={bottom + head + 4} role="radiogroup" aria-label="Ways to pay, in steps of ten percentage points. Arrow keys move between the choices." onKeyDown={move}>
           <Patterns id="vc" W={size} H={bottom + head + 4} />
           <g fill="var(--ink)" fontSize={label} fontWeight="600" aria-hidden>
             <text x={t.cx} y={label} textAnchor="middle">All new shares</text>

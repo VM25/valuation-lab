@@ -12,8 +12,8 @@ import './c.css'
 
 const held = (f: Facts) => (f.maximum === null ? null : f.maximum / f.price)
 const answerOf = (f: Facts) => {
-  if (f.maximum === null) return { big: 'Uncertain', after: `${f.buyer} paid ${moneyLong(f.price)}. The price of its shares before the announcement was estimated, so the study does not say whether that was too much.` }
-  return { big: `About ${moneyLong(f.maximum, 0)}`, after: `under the study\u2019s risk limits, with a different financing mix. ${f.buyer} paid ${moneyLong(f.price)}.` }
+  if (f.maximum === null) return { big: 'Uncertain', after: `The agreed price was ${moneyLong(f.price)}. The buyer share price before the announcement was estimated, so no conclusion is drawn on whether the price was too high.` }
+  return { big: `About ${moneyLong(f.maximum, 0)}`, after: `within the risk limits, with a different financing mix. The agreed price was ${moneyLong(f.price)}.` }
 }
 const GENERAL = 'A deal can look profitable on plan and still expose shareholders to large losses if sales or profit margins disappoint.'
 const takeaway = (s: Study) => `When sales and profit margins were held to plan, ${word(s.clears)} of the ${word(s.deals.length)} deals stopped clearly exceeding the limits.`
@@ -28,7 +28,7 @@ function edges(out: Frame, c: Ctx) {
   if (r !== null && r < 1) out.set('tip', { k: 'rect', x: s.x + s.w * r, y: s.y, w: s.w * (1 - r), h: s.h, fill: 'loss', win: [0.15, 0.7] })
   if (r !== null && r >= 1) out.set('extension', { k: 'rect', x: s.x + s.w, y: s.y, w: s.w * (r - 1), h: s.h, fill: 'none', stroke: 'ice', sw: 2, win: [0.15, 0.7] })
   const ls = c.stacked ? 14 : 18, right = s.x + s.w
-  const paid = `Paid ${moneyLong(c.f.price)}`
+  const paid = `Agreed price ${moneyLong(c.f.price)}`
   const ex = s.x + s.w * end
   if (r !== null) {
     const label = `Estimate: about ${moneyLong(c.f.maximum!, 0)}`
@@ -43,7 +43,7 @@ function edges(out: Frame, c: Ctx) {
 
 function first(c: Ctx): Frame {
   const out: Frame = new Map(), { m, W } = c, { g, under } = edges(out, c), a = answerOf(c.f)
-  out.set('priceLabel', { k: 'text', x: g.label.x, y: g.label.y, s: c.stacked ? 17 : 22, t: 'Price paid', wt: 650, win: [0.62, 0.86] })
+  out.set('priceLabel', { k: 'text', x: g.label.x, y: g.label.y, s: c.stacked ? 17 : 22, t: 'Agreed price', wt: 650, win: [0.62, 0.86] })
   out.set('priceFigure', { k: 'text', f: 'd', x: g.x, y: g.base, s: g.size, t: g.figure, wt: 760, on: 'purchase', win: [0.62, 0.9] })
   out.set('priceUnit', { k: 'text', f: 'd', x: g.unitX, y: g.unitBase, s: g.unitSize, t: g.unit, wt: 740, win: [0.64, 0.92] })
   /* the answer, in the lower field where the reason to keep reading stood */
@@ -104,7 +104,7 @@ const KEY = 'Filled: a limit was still clearly crossed. Open: no longer clearly 
 export const finding: Scene = {
   id: 'finding', chapter: 'Results', small: true,
   beats: () => [{ id: 'finding', travel: 1, hold: 0.6, frame: nine, ratio: 1.15 }],
-  question: () => 'What drove the risk?',
+  question: () => 'Where did the risk come from?',
   place: (v) => ({
     head: { x: v.m, y: v.top + Math.max(18, v.H * 0.03), w: (v.W - 2 * v.m) * 0.34 },
     foot: { x: v.m, y: v.bottom - Math.max(16, v.H * 0.025), w: (v.W - 2 * v.m) * 0.34, foot: true },
@@ -136,6 +136,6 @@ export const scene: Scene = {
   ],
   describe: ({ f }) => {
     const a = answerOf(f), r = held(f)
-    return `The price strip from the start, ${moneyLong(f.price)}.${r === null ? '' : ` A line marks the estimated maximum, about ${moneyLong(f.maximum!, 0)}, ${r < 1 ? 'inside the strip' : 'past its end'}.`} ${a.big} ${a.after} ${GENERAL}`
+    return `The price strip from the start, ${moneyLong(f.price)}.${r === null ? '' : ` A line marks the estimated maximum, about ${moneyLong(f.maximum!, 0)}, ${r < 1 ? 'inside the strip' : 'past the end of the strip'}.`} ${a.big} ${a.after} ${GENERAL}`
   },
 }

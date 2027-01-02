@@ -65,10 +65,10 @@ export function rowsOf(grid: Grid, price: number, t: Tolerance = 'reference'): R
     return { multiple: grid.prices[i]!, price: grid.prices[i]! * price, cells, counts }
   })
 }
-/** index of the price paid in the stored prices */
+/** index of the agreed price in the stored prices */
 export const PAID = 5
 const near = (a: Mix, b: Mix) => a.reduce((s, v, i) => s + (v - b[i]!) ** 2, 0)
-/** Worked example for the lesson: 30/30/40 where fundable at the price paid, otherwise the nearest fundable choice. */
+/** Worked example for the lesson: 30/30/40 where fundable at the agreed price, otherwise the nearest fundable choice. */
 export function exampleMix(rows: Row[]): { mix: Mix; funded: boolean } {
   const want: Mix = [30, 30, 40], cells = [...rows[PAID]!.cells.values()].filter((c) => c.outcome !== 'unfunded')
   const best = cells.toSorted((a, b) => near(a.point.mix, want) - near(b.point.mix, want))[0]
@@ -97,6 +97,16 @@ export const readingText = (m: Later['measure'], v: number | null) =>
 export type LaterOutcome = 'inside' | 'higher' | 'lower' | 'missing'
 export const laterOutcome = (r: Later): LaterOutcome =>
   r.reported === null || r.expected === null ? 'missing' : r.inside ? 'inside' : r.reported > r.expected ? 'higher' : 'lower'
+
+/** Three separate counts: a result with no figure is neither within nor outside. */
+export const laterSplit = (rows: Later[]) => {
+  const missing = rows.filter((r) => laterOutcome(r) === 'missing').length, inside = rows.filter((r) => laterOutcome(r) === 'inside').length
+  return { inside, missing, outside: rows.length - inside - missing }
+}
+export const splitWords = (rows: Later[], say: (n: number) => string = String) => {
+  const { inside, outside, missing } = laterSplit(rows), was = (n: number) => (n === 1 ? 'was' : 'were')
+  return list([`${say(inside)} ${was(inside)} within the expected range`, ...(outside ? [`${say(outside)} ${was(outside)} outside`] : []), ...(missing ? [`${say(missing)} ${was(missing)} unavailable`] : [])])
+}
 
 /* ---------- one deal ---------- */
 export type Verdict = 'above' | 'within' | 'undetermined'
@@ -138,9 +148,9 @@ export function studyOf(lib: Library, details: Detail[]) {
   const by = (v: Verdict) => deals.filter((d) => d.paid.reference === v)
   return {
     deals, later,
-    inside: later.filter((r) => r.inside).length,
-    /** ranges built to hold 90% of outcomes */
-    expectedInside: Math.round(later.length * 0.9),
+    ...laterSplit(later),
+    /** ranges built to hold 90% of outcomes, counted over the results that have a figure */
+    expectedInside: Math.round((later.length - laterSplit(later).missing) * 0.9),
     gains: deals.filter((d) => d.base.planned > 0).length,
     crossed: deals.filter((d) => d.base.broken.reference.length > 0).length,
     lenient: deals.filter((d) => d.base.state.lenient === 'within'),

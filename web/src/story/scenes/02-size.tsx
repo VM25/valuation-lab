@@ -23,7 +23,7 @@ function size(c: Ctx): Frame {
   const up = inkOf(share, s, { f: 'd' }).up
   out.set('field', { k: 'rect', x: 0, y: y + h, w: W, h: c.H - y - h + 2, fill: 'deep', z: 0 })
   out.set('buyerOutline', { k: 'rect', x: m, y, w: full, h, stroke: 'pale', sw: 2, fill: 'none', from: { w: part }, win: [0.15, 0.85], out: [0, 0.35] })
-  const label = `${f.buyer} on its own`, amount = moneyLong(f.buyerValue, 0)
+  const label = `${f.buyer} alone`, amount = moneyLong(f.buyerValue, 0)
   out.set('buyerName', { k: 'text', x: m, y: y - 14, s: c.stacked ? 15 : 20, t: label, wt: 600 })
   out.set('buyerValue', { k: 'text', x: W - m, y: y - 14, s: c.stacked ? 15 : 20, t: amount, wt: 600, a: 'end' })
   out.set('purchase', { k: 'rect', x: m, y, w: part, h, fill: 'white' })
@@ -46,8 +46,8 @@ export const scene: Scene = {
     side: { x: v.W - v.m - v.W * 0.34, y: v.bottom - v.H * 0.04, w: v.W * 0.34, foot: true },
   }),
   pieces: ({ f, open }) => [
-    { slot: 'side', node: <p>{f.d.target} cost <b>{pctShort(f.share)}</b> of what {f.buyer} was estimated to be worth on its own.</p> },
+    { slot: 'side', node: <p>The agreed price for {f.d.target} equalled <b>{pctShort(f.share)}</b> of the estimated value of {f.buyer} alone.</p> },
     { slot: 'side', controls: true, node: <button type="button" className="more" onClick={() => open('value')}>How was {f.buyer} valued?</button> },
   ],
-  describe: ({ f }) => `Two lengths from the same starting edge. ${f.buyer} on its own, ${money(f.buyerValue, 0)}. The purchase of ${f.d.target}, ${money(f.price)}, which is ${pct(f.share)} of the longer length.`,
+  describe: ({ f }) => `Two lengths from the same starting edge. ${f.buyer} alone, ${money(f.buyerValue, 0)}. The purchase of ${f.d.target}, ${money(f.price)}, or ${pct(f.share)} of the longer length.`,
 }

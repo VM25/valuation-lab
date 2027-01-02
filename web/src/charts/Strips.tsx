@@ -38,7 +38,7 @@ export function PartsStrip(props: { title: string; parts: Part[]; scale?: number
   )
 }
 
-/** Price paid against the estimated maximum, as in the reveal: the short end is cut off and set down. */
+/** Agreed price against the estimated maximum, as in the reveal: the short end is cut off and set down. */
 export function CutStrip(props: { price: number; maximum: number | null; paidLabel: string }) {
   const { price, maximum } = props, above = maximum !== null && price > maximum
   const scale = Math.max(price, maximum ?? 0), at = (n: number) => `${(100 * n) / scale}%`

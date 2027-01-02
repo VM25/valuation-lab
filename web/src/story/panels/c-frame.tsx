@@ -40,7 +40,7 @@ export function Panel({ id, close, children }: { id: PanelId; close: () => void;
     <dialog ref={ref} className="panel" data-panel={id} tabIndex={-1} onCancel={(e) => { e.preventDefault(); close() }} onClick={(e) => { if (e.target === e.currentTarget) close() }}>
       <div className="panel-sheet">
         <div className="panel-bar">
-          <p>{deal && <><b>{deal.acquirer} buys {deal.target}</b><span>Price paid {money(deal.price)}</span></>}</p>
+          <p>{deal && <><b>{deal.acquirer} buys {deal.target}</b><span>Agreed price {money(deal.price)}</span></>}</p>
           <button type="button" className="act" onClick={close}>Close</button>
         </div>
         <div className="panel-body" ref={body}>{children}</div>

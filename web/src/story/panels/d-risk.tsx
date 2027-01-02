@@ -18,7 +18,7 @@ export function OutcomesPanel({ f, lib }: PanelProps) {
   const who = `${f.buyer}\u2019s original shareholders`
   return (
     <>
-      <h2>What happens in each group of outcomes?</h2>
+      <h2>Change in value in each group of outcomes</h2>
       <p className="lead" aria-live="polite">
         {i === 0 ? 'In the worst 5% of outcomes' : i === 19 ? 'In the best 5% of outcomes' : `In the outcomes ranked ${i * 5}% to ${i * 5 + 5}% from the worst`}, {who} would {g < 0 ? 'lose' : 'gain'} {pct(Math.abs(g))} on average.
       </p>
@@ -30,8 +30,8 @@ export function OutcomesPanel({ f, lib }: PanelProps) {
       </label>
       <Groups groups={f.groups} plan={f.plan} limit={lib.limits.reference.worst} selected={i} onSelect={pick} />
       <Table hidden caption="All twenty groups" head={['Outcomes, worst first', 'Average change']} mark={i} rows={f.groups.map((v, n) => [range(n), signed(v)])} />
-      <h3>Method</h3>
-      <p className="note">Each bar is the average change in value within one twentieth of the possible outcomes, as a share of {f.buyer}&rsquo;s value on its own. The chance of losing value, {pct(f.loss)}, counts single outcomes below zero, not bars. <Link to={`/deals/${f.d.id}#risk`}>The full analysis of {f.d.target}</Link></p>
+      <h3>How the figures were estimated</h3>
+      <p className="note">Each bar is the average change in value within one twentieth of the possible outcomes, as a share of {f.buyer}&rsquo;s value without the deal. The chance of losing value, {pct(f.loss)}, counts single outcomes below zero, not bars. <Link to={`/deals/${f.d.id}#risk`}>Full figures for {f.d.target}</Link></p>
     </>
   )
 }
@@ -41,20 +41,20 @@ export function TestsPanel({ f, lib }: PanelProps) {
   const held = f.det.stress
   return (
     <>
-      <h2>All six risk tests</h2>
+      <h2>All six risk limits</h2>
       <p className="lead">
-        {broken.length === 0 && f.original === 'unclear' ? 'No test was clearly crossed, but the result is too close to call.' : broken.length === 0 ? 'The original financing met all six at the usual limits.' : `The original financing crossed ${word(broken.length)} of six: ${list(broken.map((c) => TEST[c].short))}.`}
+        {broken.length === 0 && f.original === 'unclear' ? 'No limit was clearly crossed, but the result is too close to call.' : broken.length === 0 ? 'The planned financing met all six Reference limits.' : `The planned financing crossed ${word(broken.length)} of six limits: ${list(broken.map((c) => TEST[c].short))}.`}
       </p>
       <Tests reading={f.d.base} limits={set} result={verdicts(broken)} />
-      {f.d.closing.length > 0 && <p>Separately from these tests, closing left {list(f.d.closing.map((c) => CLOSING[c]!))}.</p>}
-      <Table caption="The same readings against all three sets" head={['Test', 'Reading', ...TOLERANCES.map((t) => TOLERANCE[t])]} rows={TESTS.map((c) => [
+      {f.d.closing.length > 0 && <p>Separately from the six limits, the planned closing left {list(f.d.closing.map((c) => CLOSING[c]!))}.</p>}
+      <Table caption="The same results against all three sets" head={['Risk measure', 'Result', ...TOLERANCES.map((t) => TOLERANCE[t])]} rows={TESTS.map((c) => [
         TEST[c].name,
         readingWords(c, c === 'downside' ? f.d.base.worst : f.d.base[c]).replace(' loss', ''),
         ...TOLERANCES.map((t) => <span key={t} className={f.d.base.broken[t].includes(c) ? 'vd-out' : undefined}>{f.d.base.broken[t].includes(c) ? 'Crossed' : 'Within'}</span>),
       ])} />
       <Table caption="The plan under harder conditions" head={['Case', 'Change in value', 'Peak debt to EBITDA']} rows={STRESS.filter(([id]) => held[id]).map(([id, label]) => [label, signed(held[id]!.change), held[id]!.peakDebt === null ? 'Unavailable' : `${held[id]!.peakDebt!.toFixed(2)} times`])} />
-      <p>{TOLERANCE_NOTE} At the usual limits: {TESTS.map((c) => `${TEST[c].short} ${limitWords(c, set)}`).join('; ')}.</p>
-      <h3>Method</h3>
+      <p>{TOLERANCE_NOTE} The Reference limits are: {TESTS.map((c) => `${TEST[c].short} ${limitWords(c, set)}`).join('; ')}.</p>
+      <h3>How the figures were estimated</h3>
       <p className="note">A failed average is a change in value below zero, not a probability. {CASH_SHORTAGE} {EBITDA} <Link to="/assumptions">Assumptions and sources</Link></p>
     </>
   )

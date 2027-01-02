@@ -2,7 +2,7 @@
    featured company's readings, which then take their place among all of the study's. */
 import type { Later } from '../../types'
 import { type Frame, fit, inkOf, tw } from '../engine'
-import { cap, day, fiscalYear, laterOutcome, type LaterOutcome, MEASURE_NAME, MEASURES, readingText, word } from '../facts'
+import { cap, day, fiscalYear, laterOutcome, type LaterOutcome, MEASURE_NAME, MEASURES, readingText, splitWords, word } from '../facts'
 import type { Facts } from '../facts'
 import type { Box, Ctx, Scene, Words } from '../types'
 import { reading, READING_NAME, READING_PAINT, wrap } from './c-kit'
@@ -16,7 +16,6 @@ const example = (f: Facts) => {
 }
 const key = (id: string, r: { measure: string; year: number }) => `rd-${id}-${r.measure}-${r.year}`
 const colWidth = (W: number, m: number) => Math.min(470, Math.max(300, (W - 2 * m) * 0.31))
-const plural = (n: number) => (n === 1 ? 'reading' : 'readings')
 
 function one(c: Ctx): Frame {
   const out: Frame = new Map(), r = example(c.f), { m, W, stacked, f } = c
@@ -122,7 +121,7 @@ function two(c: Ctx): Frame {
   const out: Frame = new Map(), { f, stacked, m } = c, { D, left } = areas(c)
   const rows = f.later
   if (!rows.length) {
-    out.set('none', { k: 'text', x: D.x, y: D.y + 40, s: stacked ? 17 : 22, t: 'No full-year readings are available.' })
+    out.set('none', { k: 'text', x: D.x, y: D.y + 40, s: stacked ? 17 : 22, t: 'No full-year results are available.' })
     return out
   }
   const measures = MEASURES.filter((x) => rows.some((r) => r.measure === x)), years = [...new Set(rows.map((r) => r.year))].sort()
@@ -178,7 +177,7 @@ function all(c: Ctx): Frame {
   const total = study.later.length, hero = `${study.inside} of ${total}`, bs = stacked ? 12.5 : 16
   /* the benchmark: two lengths on one scale of all readings, never particular squares */
   const bench = (x: number, y: number, w: number, bh: number) => {
-    const rows = [[`Fell inside: ${study.inside}`, study.inside, 'white'], [`Expected with ranges that reliable: about ${study.expectedInside}`, study.expectedInside, 'none']] as const
+    const rows = [[`Within the range: ${study.inside}`, study.inside, 'white'], [`Expected at 90% coverage: about ${study.expectedInside}`, study.expectedInside, 'none']] as const
     rows.forEach(([t, n, fill], i) => {
       const ty = y + i * (bs + bh + 14)
       out.set(`bt-${i}`, { k: 'text', x, y: ty + bs, s: bs, t: tw(t, bs, { wt: 650 }) > w ? `Expected: about ${n}` : t, wt: 650, fill: i ? 'ice' : 'white', win: [0.72, 0.95], out: [0, 0.2] })
@@ -230,13 +229,13 @@ function sentences({ f, study }: Words) {
     const lead = r.measure === 'margin' ? `For every dollar of sales, ${f.buyer} ${up ? 'generated more' : 'generated less'} in operating earnings than expected.`
       : r.measure === 'revenue' ? `${f.buyer} reported ${up ? 'more' : 'less'} in sales than expected.` : `${f.buyer} reported ${LOWER[r.measure]} ${above} the expected figure.`
     const define = r.measure === 'margin' ? 'EBITDA is earnings before interest, taxes, depreciation and amortisation. ' : ''
-    const where = r.inside ? 'The reported figure was inside the expected range.' : `The reported ${r.measure === 'margin' ? 'margin' : 'figure'} was ${above} the expected range.`
-    first = [lead, define, `${where}${!r.inside && up && (r.measure === 'margin' || r.measure === 'revenue') ? ' A miss can be good news.' : ''}`]
+    const where = r.inside ? 'The reported figure was within the expected range.' : `The reported ${r.measure === 'margin' ? 'margin' : 'figure'} was ${above} the expected range.`
+    first = [lead, define, `${where}${!r.inside && up && (r.measure === 'margin' || r.measure === 'revenue') ? ' A result outside the range can be good news.' : ''}`]
   }
   return {
     first,
-    second: f.later.length ? `For ${f.buyer}, ${word(f.laterInside)} of ${word(f.later.length)} full-year ${plural(f.later.length)} fell inside the expected ranges.` : `No full-year readings are available for ${f.buyer}.`,
-    third: study.later.length ? `${study.inside} of ${study.later.length} readings fell inside ranges designed to cover 90% of outcomes. With ranges that reliable, we would expect about ${study.expectedInside}.` : 'The study\u2019s later results are still loading.',
+    second: f.later.length ? `Of the ${word(f.later.length)} full-year comparisons for ${f.buyer}, ${splitWords(f.later, word)}.` : `No full-year results are available for ${f.buyer}.`,
+    third: study.later.length ? `Of ${study.later.length} comparisons, ${splitWords(study.later)}. The ranges were designed to cover 90% of outcomes, or about ${study.expectedInside} of the ${study.later.length - study.missing} available results.` : 'The later results are still loading.',
     mine,
   }
 }
@@ -248,13 +247,13 @@ export const scene: Scene = {
     { id: 'later-2', travel: 1, hold: 0.5, frame: two, ratio: 1.3 },
     { id: 'later-3', travel: 1.2, hold: 0.7, frame: all, ratio: 1.5 },
   ],
-  question: () => 'What actually happened after closing?',
+  question: () => 'How did results compare after closing?',
   place: (v) => ({
     head: { x: v.m, y: v.top + Math.max(18, v.H * 0.03), w: colWidth(v.W, v.m) },
     say: { x: v.m, y: v.bottom - Math.max(16, v.H * 0.025), w: colWidth(v.W, v.m), foot: true },
   }),
   pieces: (w) => {
-    const t = sentences(w), inspect = <button type="button" className="more" onClick={() => w.open('later', w.f.d.id)}>Inspect reported results</button>
+    const t = sentences(w), inspect = <button type="button" className="more" onClick={() => w.open('later', w.f.d.id)}>See reported results</button>
     return [
       { slot: 'say', group: 'say', beats: ['later-1'], node: <><p className="c-say">{t.first[0]}</p><p className="note">{/* phones: the same definition is one press away, under Inspect reported results */}<span className="wide-only">{t.first[1]}</span>{t.first[2]}</p></> },
       { slot: 'say', group: 'say', beats: ['later-2'], node: <p className="c-say">{t.second}</p> },
@@ -268,7 +267,7 @@ export const scene: Scene = {
       r ? `${MEASURE_NAME[r.measure]} for the year ended ${day(r.end)}: expected ${readingText(r.measure, r.expected)}, reported ${readingText(r.measure, r.reported)}.` : '',
       w.f.later.map((x) => `${MEASURE_NAME[x.measure]}, fiscal ${fiscalYear(x.end)}: ${READING_NAME[laterOutcome(x)]}`).join('. '),
       t.third,
-      w.study.deals.map((d) => { const x = w.study.later.filter((q) => q.id === d.id); return `${d.target}: ${x.filter((q) => q.inside).length} of ${x.length} inside` }).join('. '),
+      w.study.deals.map((d) => { const x = w.study.later.filter((q) => q.id === d.id); return `${d.target}: ${splitWords(x)}` }).join('. '),
     ].filter(Boolean).join(' ')
   },
 }

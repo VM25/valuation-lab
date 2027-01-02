@@ -2,7 +2,7 @@
 import { type LaterOutcome, MEASURE_NAME, day, laterOutcome } from '../story/facts'
 import type { Later } from '../types'
 
-export const LATER: Record<LaterOutcome, string> = { inside: 'Inside the expected range', higher: 'Outside, higher', lower: 'Outside, lower', missing: 'Not reported' }
+export const LATER: Record<LaterOutcome, string> = { inside: 'Within the expected range', higher: 'Outside, higher', lower: 'Outside, lower', missing: 'Unavailable' }
 
 export function Squares({ rows }: { rows: Later[] }) {
   return (

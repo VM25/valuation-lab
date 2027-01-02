@@ -1,5 +1,5 @@
 import { type Frame, type Mark, fit, inkOf, tw } from '../engine'
-import { type Facts, money, moneyLong, pct, poss } from '../facts'
+import { type Facts, money, moneyLong, pct } from '../facts'
 import type { Ctx, Scene } from '../types'
 import { field, inside, label, room, said, words } from './a-lib'
 import './a.css'
@@ -43,8 +43,8 @@ function one(c: Ctx): Frame {
   inside(c, out, y, h, g.pw, 46)
   out.set('total', words(end, g.base, g.size, g.total, { f: 'd', wt: 760, a: 'end', win: [0.66, 0.94] }))
   /* when the figure leaves no room beside it, the label goes above it */
-  const roomLeft = g.b.w - tw(g.total, g.size, { f: 'd' }) > tw('Full closing cost', lab, { wt: 650 }) + 24
-  out.set('totalName', words(m, roomLeft ? g.bracket - 12 : g.base - g.up - 12, lab, 'Full closing cost', { wt: 650, win: [0.7, 0.95], out: [0, 0.08] }))
+  const roomLeft = g.b.w - tw(g.total, g.size, { f: 'd' }) > tw('Planned closing cost', lab, { wt: 650 }) + 24
+  out.set('totalName', words(m, roomLeft ? g.bracket - 12 : g.base - g.up - 12, lab, 'Planned closing cost', { wt: 650, win: [0.7, 0.95], out: [0, 0.08] }))
   out.set('bracket', { k: 'line', x1: m, y1: g.bracket, x2: end, y2: g.bracket, stroke: 'white', sw: 2, from: { x2: m + g.pw }, win: [0.5, 0.84] })
   out.set('bracketL', { k: 'line', x1: m + 1, y1: g.bracket, x2: m + 1, y2: y - 4, stroke: 'white', sw: 2, win: [0.5, 0.7] })
   out.set('bracketR', { k: 'line', x1: end - 1, y1: g.bracket, x2: end - 1, y2: y - 4, stroke: 'white', sw: 2, from: { x1: m + g.pw, x2: m + g.pw }, win: [0.5, 0.84] })
@@ -55,8 +55,8 @@ function one(c: Ctx): Frame {
     out.set(`${name}Foot`, { k: 'line', x1: cx - 8, y1: mid, x2: cx, y2: mid, stroke: 'pale', sw: 1.5, win: [0.82, 0.9] })
     out.set(`${name}Note`, words(cx - 14, base, noteLab, t, { a: 'end', wt: 650, win: [0.76, 0.97] }))
   }
-  if (g.rw > 0) note('repaid', m + g.pw + g.rw / 2, 1, `${money(f.uses.redemption)} debt repaid`)
-  note('fees', end - Math.max(1, g.fw / 2), g.rw > 0 ? 2 : 1, `${money(f.uses.fees)} fees`)
+  if (g.rw > 0) note('repaid', m + g.pw + g.rw / 2, 1, `${money(f.uses.redemption)} debt to repay`)
+  note('fees', end - Math.max(1, g.fw / 2), g.rw > 0 ? 2 : 1, `${money(f.uses.fees)} estimated fees`)
   return out
 }
 
@@ -72,7 +72,7 @@ function two(c: Ctx): Frame {
   inside(c, out, y, h, g.pw, 22, [0.04, 0.5], [0.04, 0.5])
   out.set('total', words(end, base, size, g.total, { f: 'd', wt: 760, a: 'end', ...move }))
   /* the label stays only where the figure leaves room for it */
-  if (b.w - tw(g.total, size, { f: 'd' }) > tw('Full closing cost', lab, { wt: 650 }) + 20) out.set('totalName2', words(m, y - 12, lab, 'Full closing cost', { wt: 650, win: [0.66, 0.9], out: [0, 0.08] }))
+  if (b.w - tw(g.total, size, { f: 'd' }) > tw('Planned closing cost', lab, { wt: 650 }) + 20) out.set('totalName2', words(m, y - 12, lab, 'Planned closing cost', { wt: 650, win: [0.66, 0.9], out: [0, 0.08] }))
 
   const amount = Math.max(28, Math.min(c.stacked ? 46 : 78, H * 0.075, b.w * 0.11))
   const notes = amount * 0.95 + lab * 1.7 + 8
@@ -94,23 +94,23 @@ function two(c: Ctx): Frame {
     out.set(`${name}What`, words(x, under + lab * 1.7, lab, what, { a, win: [0.76, 0.98] }))
   }
   if (rw > 0) {
-    pair('repaid', m, 'start', f.uses.redemption, `${poss(f.d.target)} debt repaid`)
-    pair('fees', end, 'end', f.uses.fees, 'Fees')
-  } else pair('fees', m, 'start', f.uses.fees, 'Fees')
+    pair('repaid', m, 'start', f.uses.redemption, `${f.d.target} debt to repay`)
+    pair('fees', end, 'end', f.uses.fees, 'Estimated fees')
+  } else pair('fees', m, 'start', f.uses.fees, 'Estimated fees')
   return out
 }
 
 const allShares = (f: Facts) => f.sources.stock >= f.price - 0.05
-const also = (f: Facts) => (f.uses.redemption > 0 ? `repay ${poss(f.d.target)} debt and ` : '')
+const also = (f: Facts) => (f.uses.redemption > 0 ? `${f.d.target} debt and ` : '')
 const first = (f: Facts) =>
   allShares(f)
-    ? `Completing the deal took ${said(f.closing)}, most of it in new shares. ${f.buyer} also had to ${also(f)}cover fees.`
-    : `${f.buyer} needed ${said(f.closing)} to complete the deal. It also had to ${also(f)}cover fees.`
+    ? `Before closing, the deal was expected to take ${said(f.closing)}, mostly in new shares. The total includes ${also(f)}estimated fees.`
+    : `Before closing, ${f.buyer} expected to need ${said(f.closing)}. The total includes ${also(f)}estimated fees.`
 const second = (f: Facts) => {
   const over = pct((f.extra / f.price) * 100)
   return f.uses.redemption > 0
-    ? `Debt repaid and fees came to ${said(f.extra)}, ${over} on top of the price.`
-    : `Fees added ${said(f.extra)}, ${over} on top of the price. No ${f.d.target} debt was repaid at closing.`
+    ? `Debt to repay and estimated fees came to ${said(f.extra)}, ${over} on top of the price.`
+    : `Estimated fees added ${said(f.extra)}, ${over} on top of the price. The estimates include no repayment of ${f.d.target} debt.`
 }
 
 export const scene: Scene = {
@@ -126,5 +126,5 @@ export const scene: Scene = {
     { slot: 'head', group: 'say', beats: ['closing-2'], node: <p>{second(f)}</p> },
     { slot: 'head', controls: true, beats: ['closing-1', 'closing-2'], node: <button type="button" className="more" onClick={() => open('closing')}>See the closing figures</button> },
   ],
-  describe: ({ f }) => `Full closing cost ${moneyLong(f.closing)}: the purchase, ${money(f.price)}, ${f.uses.redemption > 0 ? `debt repaid, ${money(f.uses.redemption)}, ` : ''}and fees, ${money(f.uses.fees)}. ${second(f)}`,
+  describe: ({ f }) => `Planned closing cost ${moneyLong(f.closing)}: the purchase, ${money(f.price)}, ${f.uses.redemption > 0 ? `debt to repay, ${money(f.uses.redemption)}, ` : ''}and estimated fees, ${money(f.uses.fees)}. ${second(f)}`,
 }

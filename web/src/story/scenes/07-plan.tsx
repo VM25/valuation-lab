@@ -83,7 +83,7 @@ export const scene: Scene = {
   place: (v) => ({ head: { x: v.m, y: v.top + Math.max(18, v.H * 0.03), w: Math.min(900, v.W * 0.62) } }),
   pieces: ({ f, open }) => [
     { slot: 'head', node: <p>{planSentence(f)}</p> },
-    { slot: 'foot', controls: true, node: <button type="button" className="more" onClick={() => open('better')}>What does {f.plan < 0 ? 'worse' : 'better'} off mean?</button> },
+    { slot: 'foot', controls: true, node: <button type="button" className="more" onClick={() => open('better')}>How is the {f.plan < 0 ? 'loss' : 'gain'} measured?</button> },
   ],
-  describe: ({ f }) => `A line for what ${f.buyer} would be worth to its original shareholders without the deal. With the deal, and with the forecasts achieved, the change is ${signed(f.plan)}.`,
+  describe: ({ f }) => `A line for the value of ${f.buyer} to original shareholders without the deal. With the deal, and with the forecasts achieved, the change is ${signed(f.plan)}.`,
 }

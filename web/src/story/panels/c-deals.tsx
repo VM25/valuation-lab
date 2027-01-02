@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { day, money, pctShort, signed } from '../facts'
 import type { PanelProps } from '.'
 
-const ORDERS = { date: 'Announcement date', price: 'Price paid', size: 'Size beside the buyer', plan: 'Change on plan' }
+const ORDERS = { date: 'Announcement date', price: 'Agreed price', size: 'Size beside the buyer', plan: 'Change on plan' }
 type Order = keyof typeof ORDERS
 
 export function Deals({ f, lib, follow, close }: PanelProps) {
@@ -14,7 +14,7 @@ export function Deals({ f, lib, follow, close }: PanelProps) {
   return (
     <>
       <h2>All deals</h2>
-      <p>Nine completed acquisitions make up the study. Choosing one starts its story from the beginning, on its original terms.</p>
+      <p>Nine completed acquisitions are compared. Choosing a deal starts the story from the beginning, on the planned terms.</p>
       <label className="c-sort">Order by <select value={order} onChange={(e) => setOrder(e.target.value as Order)}>{(Object.keys(ORDERS) as Order[]).map((k) => <option key={k} value={k}>{ORDERS[k]}</option>)}</select></label>
       <ul className="c-deals">
         {study.map((d) => {
@@ -25,15 +25,15 @@ export function Deals({ f, lib, follow, close }: PanelProps) {
                 <span className="pair-name">{d.acquirer} <i>buys</i> {d.target}</span>
                 <span className="amount">{money(d.price)}</span>
                 <span className="meta">{day(d.announced)}. {d.target} makes {d.makes}.{order === 'size' && ` ${pctShort(d.priceShare)} of the buyer\u2019s value.`}{order === 'plan' && ` ${signed(d.base.planned)} on plan.`}</span>
-                <span className="state">{here ? 'You are reading this deal' : 'Follow this deal'}</span>
+                <span className="state">{here ? 'Shown now' : 'Follow this deal'}</span>
               </button>
-              <Link className="record" to={`/deals/${d.id}`}>Full record<span className="sr"> of {d.target}</span></Link>
+              <Link className="record" to={`/deals/${d.id}`}>Full figures<span className="sr"> of {d.target}</span></Link>
             </li>
           )
         })}
       </ul>
-      <h3>Outside the study</h3>
-      <p className="note">These {others.length === 3 ? 'three' : others.length} cases have their own pages and analysis. They are left out of every nine-deal count.</p>
+      <h3>Outside the nine deals</h3>
+      <p className="note">The other {others.length === 3 ? 'three' : others.length} deals have separate pages and figures, and are left out of every nine-deal count.</p>
       <ul>
         {others.map((d) => <li key={d.id}><Link to={`/deals/${d.id}`}>{d.acquirer} buys {d.target}</Link>, {money(d.price)}</li>)}
       </ul>

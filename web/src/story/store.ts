@@ -1,4 +1,4 @@
-/* Three records stay apart. Original terms and the estimated maximum come from the export and are never
+/* Three records stay apart. Planned terms and the estimated maximum come from the export and are never
    written here. Only "my test" and the reading aids below change when a visitor acts. */
 import { useSyncExternalStore } from 'react'
 import type { Mix, Tolerance } from '../types'
@@ -32,7 +32,7 @@ export const store = {
     for (const w of watchers) w(change)
   },
   reset() { store.set(FRESH) },
-  /** Price back to paid, expected conditions, usual limits, original example. */
+  /** Price back to paid, expected conditions, Reference limits, original example. */
   resetTest() { store.set({ price: PAID, mix: null, tested: false, limits: 'reference', conditions: 'expected', peek: null }) },
   watch(fn: (c: Change) => void) { watchers.add(fn); return () => { watchers.delete(fn) } },
 }

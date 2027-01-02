@@ -2,7 +2,7 @@
 import { Component, type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { Header } from './Header'
-import { REPOSITORY, TOLERANCE, TOLERANCES } from './words'
+import { TOLERANCE, TOLERANCES } from './words'
 import type { Tolerance } from './types'
 
 export function useTitle(title: string) {
@@ -79,11 +79,10 @@ export function Shell({ children }: { children: ReactNode }) {
       <footer className="vd-foot">
         <nav aria-label="More">
           <Link to="/">The story</Link>
-          <Link to="/lab">Transaction lab</Link>
+          <Link to="/price">Price and payment</Link>
           <Link to="/assumptions">Assumptions and sources</Link>
-          <a href={REPOSITORY}>Code and figures on GitHub</a>
         </nav>
-        <p>Completed acquisitions and estimated outcomes, in US dollars. Not investment advice.</p>
+        <p>Completed acquisitions, planned terms and estimated outcomes, in US dollars. Not investment advice.</p>
       </footer>
     </div>
   )
@@ -227,7 +226,7 @@ export class Boundary extends Component<{ children: ReactNode }, Guard> {
     return (
       <div className="vd-sky" role="alert">
         <h1>These figures could not be loaded</h1>
-        <div className="vd-answer"><p>The page needs the stored figures. Check the connection, then reload.</p></div>
+        <div className="vd-answer"><p>Check the connection, then reload the page.</p></div>
         <button type="button" className="vd-act" onClick={() => window.location.reload()}>Reload</button>
       </div>
     )

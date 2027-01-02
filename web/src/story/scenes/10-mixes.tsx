@@ -225,12 +225,12 @@ function outline(_c: Ctx, out: Frame, t: Tri, win?: [number, number]) {
 const ORDINAL = ['on the base', 'one step above the base', 'two steps above the base', 'three steps above the base', 'four steps above the base', 'five steps above the base', 'six steps above the base', 'seven steps above the base', 'eight steps above the base', 'nine steps above the base', 'at the top']
 export function placeWords(mix: Mix) {
   const [cash, debt, stock] = mix, steps = Math.round(stock / 10)
-  const row = steps === 10 ? 'All new shares puts this example at the very top.' : steps === 0 ? 'It uses no new shares, so it sits on the base.' : `The ${pct(stock, 0)} new shares row sits ${ORDINAL[steps]}.`
+  const row = steps === 10 ? 'All new shares puts this example at the very top.' : steps === 0 ? 'With no new shares, the example sits on the base.' : `The ${pct(stock, 0)} new shares row sits ${ORDINAL[steps]}.`
   if (steps === 10) return row
   const where = cash === debt ? 'Equal cash and borrowing put this example in the middle of that row.'
-    : cash === 0 ? 'With no cash, it sits at the right end of that row, on the borrowing side.'
-    : debt === 0 ? 'With no borrowing, it sits at the left end of that row, on the cash side.'
-    : `It is nearer the ${cash > debt ? 'cash' : 'borrowing'} end of that row.`
+    : cash === 0 ? 'With no cash, the example sits at the right end of that row, on the borrowing side.'
+    : debt === 0 ? 'With no borrowing, the example sits at the left end of that row, on the cash side.'
+    : `The example is nearer the ${cash > debt ? 'cash' : 'borrowing'} end of that row.`
   return `${row} ${where}`
 }
 /** temporary lines that find the place: the row of equal new shares, and the ray of equal cash to borrowing */
@@ -394,12 +394,12 @@ function verdict(c: Ctx): Frame {
   if (!c.stacked) {
     const y = c.bottom - Math.max(56, span * 0.11), size = Math.min(fit(paid, c.W * 0.31, 150, { f: 'd' }), (y - c.top - span * 0.46) / 0.74)
     out.set('paidFigure', { k: 'text', x: c.m, y, t: paid, s: size, f: 'd', wt: 770, win: [0.6, 0.92] })
-    out.set('paidName', { k: 'text', x: c.m, y: y - inkOf(paid, size, { f: 'd' }).up - 18, t: 'Price paid', s: 22, wt: 650, win: [0.6, 0.92] })
+    out.set('paidName', { k: 'text', x: c.m, y: y - inkOf(paid, size, { f: 'd' }).up - 18, t: 'Agreed price', s: 22, wt: 650, win: [0.6, 0.92] })
   } else {
     const low = t.corners.cash[1] + t.r / 0.93 + 17, top = low + 22, room = c.free.y + c.free.h - top
     const size = Math.min(96, fit(paid, c.W - 2 * c.m, 96, { f: 'd' }), (room - 34) / 0.74)
     if (size >= 24) {
-      out.set('paidName', { k: 'text', x: c.m, y: top + 16, t: 'Price paid', s: 15, wt: 650, win: [0.6, 0.92] })
+      out.set('paidName', { k: 'text', x: c.m, y: top + 16, t: 'Agreed price', s: 15, wt: 650, win: [0.6, 0.92] })
       out.set('paidFigure', { k: 'text', x: c.m, y: top + 24 + size * 0.74, t: paid, s: size, f: 'd', wt: 770, win: [0.6, 0.92] })
     }
   }
@@ -407,27 +407,27 @@ function verdict(c: Ctx): Frame {
 }
 
 /** the triangle shows steps of ten. The estimate comes from a finer search. */
-export const FINER = 'A finer search found one between the displayed 10% steps.'
+export const FINER = 'A finer search found a mix within every limit between the displayed 10% steps.'
 export function verdictWords(f: Facts, rows: Row[] | null): string {
   if (!rows) return 'The figures for the other splits are not loaded yet.'
   const row = rows[PAID]!, { funded, met, close } = row.counts
-  const first = funded === 0 ? `None of the 66 ways shown could fund the purchase at ${money(f.price)}.`
-    : `${f.buyer} could fund the purchase in ${word(funded)} of the 66 ways shown.`
+  const first = funded === 0 ? `No mix shown could fund the purchase at ${money(f.price)}.`
+    : `${f.buyer} could fund the purchase with ${word(funded)} of the 66 mixes shown.`
   if (funded === 0) return first
-  if (met > 0) return `${first} ${cap(word(met))} of those ${word(funded)} met every risk limit.${f.estimatedQuote ? ` ${poss(f.buyer)} share price before the announcement had to be estimated.` : ''}`
-  const none = close ? `None of those ${word(funded)} clearly met every risk limit.` : `None of those ${word(funded)} met every risk limit.`
+  if (met > 0) return `${first} ${cap(word(met))} of the ${word(funded)} met every risk limit.${f.estimatedQuote ? ` ${poss(f.buyer)} share price before the announcement had to be estimated.` : ''}`
+  const none = close ? `No mix shown clearly met every risk limit.` : `No mix shown met every risk limit.`
   return `${first} ${none}${f.verdict === 'within' ? ` ${FINER}` : ''}`
 }
 const original = (f: Facts) => {
   const m = f.d.mix as Mix, d = whole(m) ? 0 : 1
   const round = m.reduce((a, v) => a + Number(v.toFixed(1)), 0)
-  return `${poss(f.buyer)} original split was ${pct(m[0], d)} cash, ${pct(m[1], d)} borrowing and ${pct(m[2], m[2] ? d : 0)} new shares. Now the study changes the mix and holds the price at ${money(f.price)}.${Math.abs(round - 100) > 0.05 ? ' Rounded shares can add to slightly more or less than 100%.' : ''}`
+  return `${poss(f.buyer)} planned split was ${pct(m[0], d)} cash, ${pct(m[1], d)} borrowing and ${pct(m[2], m[2] ? d : 0)} new shares. The next step changes the mix and holds the price at ${money(f.price)}.${Math.abs(round - 100) > 0.05 ? ' Rounded proportions can add to slightly more or less than 100%.' : ''}`
 }
 const example = (f: Facts) => {
   const m = exampleOf(f)
-  const why = f.example && !f.example.funded ? ' No split shown could be funded at this price, so this one only teaches the drawing.'
-    : mixKey(m) === '30-30-40' ? '' : ' This is the nearest split to an even three-way mix that could be funded.'
-  return `One alternative: ${pct(m[0], 0)} cash, ${pct(m[1], 0)} borrowing and ${pct(m[2], 0)} new shares. One hexagon stands for that one split of the same price.${why}`
+  const why = f.example && !f.example.funded ? ' No split shown could be funded at this price, so the example only explains the drawing.'
+    : mixKey(m) === '30-30-40' ? '' : ' This split is the nearest fundable choice to an even three-way mix.'
+  return `One alternative: ${pct(m[0], 0)} cash, ${pct(m[1], 0)} borrowing and ${pct(m[2], 0)} new shares. One hexagon stands for one split of the same price.${why}`
 }
 
 const BEATS: [number, number, (c: Ctx) => Frame, number][] = [
@@ -445,11 +445,11 @@ export const scene: Scene = {
       say(1, original(f)),
       say(2, example(f)),
       say(3, `Closer to a corner means more of that source. ${placeWords(exampleOf(f))}`),
-      say(4, 'The large hexagon has landed in its place: one hexagon, one split of the price. Its size never stands for dollars.'),
-      say(5, `Each hexagon is one of 66 splits. Moving to the next one transfers ten percentage points from one source to another: here, from ${PLAIN[neighbour(exampleOf(f)).from]} to ${PLAIN[neighbour(exampleOf(f)).into]}.`),
+      say(4, 'The large hexagon now marks one split of the price. Hexagon size does not stand for dollars.'),
+      say(5, `Each hexagon is one of 66 splits. Moving to the next hexagon transfers ten percentage points between two sources: here, from ${PLAIN[neighbour(exampleOf(f)).from]} to ${PLAIN[neighbour(exampleOf(f)).into]}.`),
       say(6, verdictWords(f, rows)),
-      { slot: 'foot', controls: true, beats: ['mixes-6'], node: <button type="button" className="more" onClick={() => go('price-test')}>Inspect a combination</button> },
+      { slot: 'foot', controls: true, beats: ['mixes-6'], node: <button type="button" className="more" onClick={() => go('price-test')}>Explore a combination</button> },
     ]
   },
-  describe: ({ f, rows }) => `A triangle of 66 hexagons, one for each way to split the purchase between cash, borrowing and new shares in steps of ten percentage points. All cash is the lower left corner, all borrowing the lower right, all new shares the top. ${verdictWords(f, rows)}`,
+  describe: ({ f, rows }) => `A triangle of 66 hexagons, each showing one way to split the purchase between cash, borrowing and new shares in steps of ten percentage points. All cash is the lower left corner, all borrowing the lower right, all new shares the top. ${verdictWords(f, rows)}`,
 }
