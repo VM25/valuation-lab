@@ -1,0 +1,92 @@
+/* scenes 07 to 12 */
+.define { flex-basis: 100%; }
+
+/* ---------- 11, the price test ---------- */
+[data-scene='price-test'] .result .tested { font-size: clamp(17px, 1.5vw, 22px); line-height: 1.2; }
+[data-scene='price-test'] .tested b { font: 760 1.5em/1 var(--font-d); letter-spacing: -0.022em; font-variant-numeric: tabular-nums; }
+[data-scene='price-test'] .tested span { color: var(--soft); }
+[data-scene='price-test'] .result .count { margin-top: clamp(6px, 1.6vh, 18px); max-width: none; line-height: 1.25; }
+[data-scene='price-test'] .count b { display: block; font: 770 clamp(64px, min(8.4vw, 13.5vh), 160px)/0.95 var(--font-d); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+[data-scene='price-test'] .result .say { margin-top: clamp(8px, 1.8vh, 18px); color: var(--soft); }
+
+.ruler { position: relative; }
+.ruler .lane { position: relative; height: 22px; font: 600 15px/22px var(--font-s); }
+.ruler .est-label { position: absolute; top: 0; white-space: nowrap; color: var(--ink); }
+.ruler .narrow-only { display: none; }
+.ruler .low { display: flex; justify-content: space-between; color: var(--soft); }
+.ruler .low .paid { position: absolute; transform: translateX(-50%); white-space: nowrap; color: var(--ink); }
+.ruler .track { position: relative; height: 44px; }
+.ruler .track i { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: var(--debt); }
+/* three shapes on one scale: the paid line, the estimate's pointer, the selected block */
+.ruler .track i.estline { width: 13px; margin-left: -6.5px; top: 5px; bottom: auto; height: 13px; background: var(--ink); clip-path: polygon(0 0, 100% 0, 50% 100%); z-index: 1; pointer-events: none; }
+.ruler input { position: relative; width: 100%; height: 44px; margin: 0; background: none; appearance: none; cursor: pointer; }
+.ruler input::-webkit-slider-runnable-track { height: 4px; background: var(--line); }
+.ruler input::-moz-range-track { height: 4px; background: var(--line); }
+.ruler input::-webkit-slider-thumb { appearance: none; width: 14px; height: 34px; margin-top: -15px; background: var(--ink); border: 0; border-radius: 0; }
+.ruler input::-moz-range-thumb { width: 14px; height: 34px; background: var(--ink); border: 0; border-radius: 0; }
+
+.choices { display: grid; gap: clamp(6px, 1.2vh, 12px); justify-items: start; }
+.choices .pair .act { white-space: nowrap; }
+.choices select { width: 100%; max-width: 30em; min-height: 44px; padding: 0 10px; background: var(--field); color: var(--ink); border: 1.5px solid var(--line); border-radius: 0; font: 500 15px/1.2 var(--font-s); }
+.story .choices .reading { font-size: 16px; color: var(--soft); min-height: 2.8em; }
+.choices .reading b { color: var(--ink); font-weight: 650; }
+.choices a.more { text-decoration: underline; }
+
+.cells button { position: absolute; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; }
+.cells button:focus-visible { outline: 3px solid var(--ink); outline-offset: 0; }
+
+.narrow-only { display: none; }
+@media (max-height: 820px) {
+  .story:not(.stacked, .still) [data-scene='price-test'] h2.small { font-size: 32px; }
+  .story:not(.stacked, .still) [data-scene='price-test'] .piece { margin-top: 8px; }
+  .story:not(.stacked, .still) [data-scene='price-test'] .count b { font-size: 76px; }
+  .story:not(.stacked, .still) [data-scene='price-test'] .result .say { font-size: 16px; }
+  .story:not(.stacked, .still) .choices .reading { display: none; }
+}
+/* short desktop windows: one line for the question, the result beside its count, and two rows of controls */
+@media (max-height: 820px) and (min-width: 1200px) {
+  .story:not(.stacked, .still) [data-scene='price-test'] h2.small { font-size: clamp(27px, 2.35vw, 36px); white-space: nowrap; }
+  .story:not(.stacked, .still) [data-scene='price-test'] .result .tested { margin-top: 10px; font-size: 20px; }
+  .story:not(.stacked, .still) [data-scene='price-test'] .tested b { font-size: 1.9em; }
+  .story:not(.stacked, .still) [data-scene='price-test'] .result .count { display: flex; align-items: center; gap: 18px; }
+  .story:not(.stacked, .still) [data-scene='price-test'] .count b { font-size: 92px; }
+  .story:not(.stacked, .still) [data-scene='price-test'] .count span { max-width: 11em; }
+  .story:not(.stacked, .still) .choices { grid-template-columns: minmax(0, 1fr) auto; gap: 10px 20px; align-items: center; }
+  .story:not(.stacked, .still) .choices .more { white-space: nowrap; }
+  .story:not(.stacked, .still) .choices .acts { display: contents; }
+  .story:not(.stacked, .still) .choices .pair { grid-area: 1 / 1; }
+  .story:not(.stacked, .still) .choices a.more { grid-area: 1 / 2; }
+  .story:not(.stacked, .still) .choices select { grid-area: 2 / 1; min-width: 0; }
+  .story:not(.stacked, .still) .choices button.more { grid-area: 2 / 2; }
+  .story:not(.stacked, .still) .choices select.wide-only { display: none; }
+  .story:not(.stacked, .still) .choices select.narrow-only { display: block; }
+}
+:is(.stacked, .still) [data-scene='price-test'] h2.small { font-size: clamp(19px, 5.6vw, 38px); }
+:is(.stacked, .still) [data-scene='price-test'] .piece { margin-top: 4px; }
+:is(.stacked, .still) [data-scene='price-test'] .result .tested { font-size: 15px; }
+:is(.stacked, .still) [data-scene='price-test'] .result .count { display: flex; align-items: center; gap: 12px; margin-top: 2px; font-size: 14px; }
+:is(.stacked, .still) [data-scene='price-test'] .count b { font-size: clamp(38px, 11.5vw, 76px); }
+:is(.stacked, .still) [data-scene='price-test'] .result .say { margin-top: 2px; font-size: 16px; line-height: 1.25; }
+:is(.stacked, .still) .ruler .lane { height: 16px; font-size: 13px; line-height: 16px; }
+:is(.stacked, .still) .ruler .low > span:not(.paid) { visibility: hidden; }
+:is(.stacked, .still) .wide-only { display: none; }
+:is(.stacked, .still) .narrow-only { display: inline; }
+:is(.stacked, .still) .ruler .track, :is(.stacked, .still) .ruler input { height: 44px; }
+:is(.stacked, .still) .choices { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 8px; justify-items: stretch; }
+:is(.stacked, .still) .choices .pair { grid-area: 1 / 1; display: grid; grid-template-columns: 1fr 1fr 1fr; }
+:is(.stacked, .still) .choices .act { min-height: 44px; padding: 0 2px; font-size: 14px; }
+:is(.stacked, .still) .choices .acts { grid-area: 1 / 2; gap: 4px; flex-wrap: nowrap; }
+:is(.stacked, .still) .choices .more { font-size: 14px; min-width: 44px; justify-content: center; }
+:is(.stacked, .still) .choices select { grid-area: 2 / 1 / 3 / 3; max-width: none; }
+:is(.stacked, .still) .choices select.wide-only { display: none; }
+:is(.stacked, .still) .choices select.narrow-only { display: block; }
+/* the narrowest screens: the two links take their own row, and nothing passes the margin */
+@media (max-width: 380px) {
+  :is(.stacked, .still) .choices { grid-template-columns: minmax(0, 1fr); }
+  :is(.stacked, .still) .choices .pair { grid-area: 1 / 1; min-width: 0; }
+  :is(.stacked, .still) .choices select { grid-area: 2 / 1; width: 100%; min-width: 0; }
+  :is(.stacked, .still) .choices .acts { grid-area: 3 / 1; gap: 18px; }
+}
+@media (max-width: 340px) { :is(.stacked, .still) .choices select { font-size: 13px; padding: 0 4px; } }
+/* outcomes: the words use their whole column, so the link stays clear of the field below for every deal */
+.story:not(.stacked, .still) [data-scene='outcomes'] p { max-width: none; }

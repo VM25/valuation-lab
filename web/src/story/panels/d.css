@@ -1,0 +1,16 @@
+/* Only what panel.css does not cover, for the drawings this set of panels brings with it. Tokens only. */
+.panel-body ul[class^='vd-'], .panel-body ol { padding-left: 0; list-style: none; }
+.panel-body ul[class^='vd-'] li { max-width: none; }
+.panel-body .vd-table :is(th, td) { text-align: right; padding-left: 10px; padding-right: 0; vertical-align: baseline; }
+.panel-body .vd-table :is(th, td):first-child { text-align: left; padding-left: 0; }
+.panel-body .vd-table caption { color: var(--ink); }
+.panel-body .vd-table tr.vd-marked > :first-child { padding-left: 8px; }
+.panel-body .vd-tests { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+.panel-body .vd-groups figcaption p { margin: 0; }
+.panel-body figure { margin-inline: 0; }
+.panel-body .d-big { font: 760 clamp(44px, 5vw, 76px)/1 var(--font-d); letter-spacing: -0.028em; margin-block: 20px 4px; }
+.panel-body .d-acts { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; }
+.panel-body .d-acts a.act { text-decoration: none; }
+.panel-body .d-pick { display: grid; gap: 6px; }
+.panel-body .d-pick select { width: 100%; }
+@media (max-width: 420px) { .panel-body .vd-table { font-size: 12.5px; } .panel-body .vd-table :is(th, td) { padding-left: 6px; overflow-wrap: anywhere; } }

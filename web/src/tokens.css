@@ -1,0 +1,35 @@
+/* Long Light. The values in force are written by src/light.ts as the story moves; these are the opening's, for the first
+   paint. Words, fills and strokes ask for a colour by its job. */
+@font-face { font-family: 'Funnel Display'; src: url('/fonts/funnel-display/funnel-display-latin-wght-normal.woff2') format('woff2'); font-weight: 300 800; font-display: swap; }
+@font-face { font-family: 'Funnel Sans'; src: url('/fonts/funnel-sans/funnel-sans-latin-wght-normal.woff2') format('woff2'); font-weight: 300 800; font-display: swap; }
+:root {
+  --ground: #0a5878; --ground2: #0c6688; --glow: #187a92; --field: #084a66;
+  --ink: #f6fcf8; --soft: #f6fcf8; --on: #0b3f3c;
+  --fig: #ffffff; --fig2: #bdebcf; --flag: #ffba60; --flag2: #ffda9c;
+  --strip: #ddf3e4; --strip2: #ffffff; --cash: #f6fcf8; --debt: #86cfc6; --rim: #cdefd8;
+  --loss: #ffb04e; --loss2: #ffcb7a; --loss3: #ffdf98; --line: #b5d9cd;
+  /* the lower plane darkens whatever ground lies under it, so it never holds a colour of its own */
+  --veil: rgb(0 0 0 / 0.13);
+  /* the same kind of amount as the price, one step back from it */
+  --rest: color-mix(in oklab, var(--strip) 72%, var(--ground));
+  --grid: color-mix(in oklab, var(--ink) 25%, transparent);
+  --price-fill: linear-gradient(90deg, var(--strip), var(--strip2));
+  --adverse-fill: linear-gradient(90deg, var(--loss), var(--loss2));
+  --font-d: 'Funnel Display', 'Funnel Sans';
+  --font-s: 'Funnel Sans', 'Funnel Display';
+  --settle: cubic-bezier(0.23, 1, 0.32, 1);
+  --move: cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+/* ---------- the ground ---------- */
+.sky { --rx: 62%; --ry: 88%; overflow: clip; pointer-events: none; }
+.sky.whole { position: fixed; z-index: -1; inset: 0 0 auto; height: 100lvh; }
+.sky > i { position: absolute; inset: 0; background:
+  radial-gradient(var(--rx) var(--ry) at calc(var(--x) * 1%) calc(var(--y) * 1%), var(--glow), color-mix(in oklab, var(--glow) 60%, transparent) 34%, color-mix(in oklab, var(--glow) 0%, transparent) 100%),
+  linear-gradient(calc(150deg + var(--t, 0) * 60deg) in oklab, var(--ground), var(--ground2)); }
+/* upright screens: the light spreads wider than it is tall */
+@media (max-aspect-ratio: 1/1) { .sky { --rx: 125%; --ry: 58%; } }
+.sky-slot { position: absolute; z-index: -1; inset: 0; overflow: clip; pointer-events: none; }
+.sky-slot > .sky { position: absolute; inset: 0 0 auto; height: 100lvh; }
+.sky-slot.foot > .sky { top: calc(100% - 100dvh); }
+.sky-slot.foot::after { content: ''; position: absolute; inset: 0; background: var(--veil); }

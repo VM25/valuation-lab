@@ -1,0 +1,17 @@
+import { scene as s01 } from './01-price'
+import { scene as s02 } from './02-size'
+import { scene as s03 } from './03-closing'
+import { scene as s04 } from './04-sources'
+import { scene as s05 } from './05-debt'
+import { scene as s06 } from './06-savings'
+import { scene as s07 } from './07-plan'
+import { scene as s08 } from './08-outcomes'
+import { scene as s09 } from './09-limits'
+import { scene as s10 } from './10-mixes'
+import { scene as s11 } from './11-price-test'
+import { scene as s12 } from './12-maximum'
+import { scene as s13 } from './13-comparison'
+import { scene as s14 } from './14-later'
+import { finding, scene as s15 } from './15-lesson'
+
+export const SCENES = [s01, s02, s03, s04, s05, s06, s07, s08, s09, s10, s11, s12, s13, s14, finding, s15]

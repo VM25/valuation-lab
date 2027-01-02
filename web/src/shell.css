@@ -1,0 +1,50 @@
+.top { position: fixed; z-index: 30; inset: 0 0 auto; height: 64px; display: flex; align-items: center; gap: 20px; padding: 0 4vw; color: var(--ink); font-family: var(--font-s); }
+.top .brand { display: flex; align-items: center; gap: 10px; min-height: 44px; min-width: 32px; font: 760 21px var(--font-d); letter-spacing: -0.01em; text-decoration: none; color: inherit; }
+.top .brand svg { width: 32px; height: 18px; flex: none; }
+.top button, .top nav a { font-family: var(--font-s); color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: none; }
+.top .deal { display: flex; align-items: center; gap: 8px; min-height: 44px; min-width: 0; margin-left: 12px; padding-left: 20px; border-left: 2px solid var(--grid); font-size: 16px; font-weight: 600; line-height: 1.2; text-align: left; }
+.top .deal > span { min-width: 0; }
+.top .deal > span > span + span { color: var(--soft); font-weight: 500; }
+.top .deal svg { flex: none; }
+.top nav { display: flex; align-items: center; gap: 26px; margin-left: auto; }
+.top nav > * { display: flex; align-items: center; justify-content: center; min-height: 44px; font: 600 16px var(--font-s); white-space: nowrap; }
+.top nav > [data-menu-button] { min-width: 44px; margin-right: -10px; }
+.top :is(button, a):active { transform: scale(0.97); }
+.top nav > a[aria-current] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+@media (hover: hover) { .top nav > :not([data-menu-button]):hover, .top .deal:hover > span { text-decoration: underline; text-underline-offset: 6px; } }
+
+.menu { position: fixed; inset: 60px 4vw auto auto; margin: 0; padding: 6px 20px 10px; min-width: 260px; max-width: calc(100vw - 24px); background: var(--field); color: var(--ink); border: 2px solid var(--line); font-family: var(--font-s); }
+.menu ul { list-style: none; margin: 0; padding: 0; }
+.menu li + li { border-top: 1px solid var(--grid); }
+.menu :is(button, a) { display: flex; align-items: center; width: 100%; min-height: 48px; font: 600 16px var(--font-s); text-align: left; color: inherit; text-decoration: none; background: none; border: 0; padding: 0; cursor: pointer; }
+.menu li.narrow { display: none; }
+@media (hover: hover) { .menu :is(button, a):hover { text-decoration: underline; text-underline-offset: 6px; } }
+.menu:popover-open { transition: opacity 160ms var(--settle), transform 160ms var(--settle); transform-origin: top right; }
+@starting-style { .menu:popover-open { opacity: 0; transform: scale(0.97); } }
+
+@media (max-width: 899px) {
+  .top { height: 56px; padding: 0 18px; gap: 12px; }
+  .menu { inset: 54px 12px auto auto; }
+  .top nav { gap: 14px; }
+  .top .deal { margin-left: 0; padding-left: 12px; font-size: 13px; gap: 6px; }
+  .top .deal > span { display: flex; flex-direction: column; }
+  .top .deal > span > span { display: block; line-height: 1.15; }
+  .top nav > * { font-size: 14px; }
+}
+/* below 700px the name gives way first, then the deal's second line; All deals stays beside Findings */
+@media (max-width: 699px) {
+  .top { padding: 0 10px; gap: 6px; }
+  .top .brand > span { display: none; }
+  .top nav { gap: 8px; }
+  .top .deal { padding-left: 8px; gap: 4px; }
+  .top .deal > span > span + span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .top nav > * { font-size: 13.5px; }
+}
+@media (max-width: 359px) {
+  .top { gap: 6px; }
+  .top nav { gap: 6px; }
+  .top nav > .all { display: none; }
+  .menu li.narrow { display: list-item; }
+  .top .deal { padding-left: 8px; font-size: 12px; }
+}
+.fault { padding: 120px 4vw; }

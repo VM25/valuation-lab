@@ -1,0 +1,15 @@
+/* Scenes 03 to 06. */
+.story p.a-note { font-size: clamp(16px, 1.15vw, 18px); color: var(--soft); }
+.stacked p.a-note, .still p.a-note { font-size: 16px; }
+.a-years { position: absolute; inset: 0; pointer-events: none; }
+.a-years button { position: absolute; padding: 0; background: none; border: 0; cursor: pointer; pointer-events: auto; }
+.a-years button:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.placed.right .slot-aside p { margin-inline-start: auto; }
+.a-tools { display: flex; flex-direction: column; }
+.a-tools .acts { justify-content: inherit; }
+.story p.a-reading { margin-top: 6px; }
+.placed.right .a-tools { align-items: flex-end; }
+/* wide screens print the prompt beside the years; narrow ones keep it directly under them */
+.wide .a-hint { display: none; }
+.stacked .a-tools { flex-direction: column-reverse; }
+.stacked p.a-reading { margin: 0 0 6px; }
